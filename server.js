@@ -25,6 +25,14 @@ const PRIVATE_DIR = path.join(DATA_DIR, 'private');
 const BACKUP_DIR = path.join(DATA_DIR, 'backups');
 const PORT = Number(process.env.PORT || process.argv[2] || 3200) || 3200;
 const HOST = process.env.HOST || '0.0.0.0';
+/* 在线演示免登录开关：仅当启动参数带 DEMO_MODE=1 时开启；
+   GitHub 源码默认不带，保持名单制登录（真实课堂不受影响）。 */
+const DEMO_MODE = /^(1|true|yes)$/i.test(process.env.DEMO_MODE || '');
+function demoAccount() {
+  const e = ROSTER.entries().next().value;
+  return e ? { sid: String(e[0]), name: e[1] && e[1].name } : null;
+}
+
 
 /* ═══════════════ 数据层：SQLite（自动降级 JSON） ═══════════════ */
 const STORE = require('./store_sqlite.js');
@@ -375,6 +383,7 @@ const server = http.createServer(async (req, res) => {
       storeRows: { review: Object.keys(MEM.review).filter((k) => !k.endsWith('|__streak')).length },
       backupCount: bks.length, lastBackup: bks.length ? bks[0].name : '',
       roster: ROSTER_COUNT, rosterDemo: ROSTER_DEMO,
+      demo: DEMO_MODE, demoAccount: DEMO_MODE ? demoAccount() : null,
       points: POINT_BY_K.size, questions: QUESTION_COUNT, figures: FIGURE_BY_SRC.size,
       ts: Date.now(),
     });

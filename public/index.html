@@ -495,7 +495,23 @@ function boot(){
     try{localStorage.removeItem('XK_IDENTITY')}catch(_){}
     ID=null; renderLogin('已退出登录');
   };
-  if(!ID||!ID.sid||!ID.tk){renderLogin();return}
+  if(!ID||!ID.sid||!ID.tk){
+    /* 在线演示模式：自动用示例账号登录，点开即用（源码默认关闭，需 DEMO_MODE=1 启动） */
+    fetch('/api/health').then(function(r){return r.json()}).then(function(h){
+      if(h&&h.demo&&h.demoAccount){
+        fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({sid:h.demoAccount.sid,name:h.demoAccount.name})})
+          .then(function(r){return r.json()}).then(function(r){
+            if(r&&r.ok){
+              ID={sid:r.sid,name:r.name,cls:r.cls,tk:r.tk};
+              try{localStorage.setItem('XK_IDENTITY',JSON.stringify(ID))}catch(e){}
+              loadData();
+            } else renderLogin();
+          }).catch(function(){renderLogin()});
+      } else renderLogin();
+    }).catch(function(){renderLogin()});
+    return;
+  }
   loadData();
 }
 boot();
