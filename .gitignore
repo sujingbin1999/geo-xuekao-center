@@ -1,0 +1,31 @@
+# 依赖与运行时
+node_modules/
+npm-debug.log*
+
+# 运行时数据（绝不入库）
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/backups/
+data/*.json
+data/*.json.migrated
+data/works/
+data/practice_img/
+
+# 隐私：真实名单与密钥
+data/private/*
+!data/private/roster.example.json
+
+# 教师口令（首次启动自动生成）
+teacher_token.txt
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# 本地临时文件
+tmp/
+*.log

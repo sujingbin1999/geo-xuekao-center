@@ -1,0 +1,182 @@
+# 地球秘境 · 学考中心
+
+> 高一地理 · 湘教版必修第一册 · 浙江学业水平合格考「考点自主过关」独立应用
+> **40 个考点 · 140 道题 · 5 章 · 95 张带图注图表 · 间隔复习 · 图表专项读图三步 · 教师只读看板**
+
+[![Node](https://img.shields.io/badge/node-%E2%89%A520-3c873a)](https://nodejs.org/)
+[![deps](https://img.shields.io/badge/dependencies-0-brightgreen)](#)
+[![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![tests](https://img.shields.io/badge/tests-27%20passed-success)](#测试)
+
+一个**零第三方依赖**的 Node.js 小应用：学生用学号 + 姓名登录 → 按考点地图逐点闯关 → 同一考点连续答对即点亮「已过」→ 按 1/3/7/14/30 天间隔自动安排回炉；另配「图表专项 · 读图三步」即时反馈与教师只读概览 / 导出。
+
+> 本项目原为「地球秘境 · 公网课堂」里的学考模块，现拆分为独立仓库，可单独部署、单独使用。
+
+---
+
+## 目录
+
+- [功能](#功能)
+- [快速开始](#快速开始)
+- [环境变量](#环境变量)
+- [目录结构](#目录结构)
+- [接口一览](#接口一览)
+- [达标规则与间隔复习](#达标规则与间隔复习)
+- [图表专项：读图三步](#图表专项读图三步)
+- [数据与隐私](#数据与隐私)
+- [测试](#测试)
+- [部署](#部署)
+- [相关项目](#相关项目)
+- [许可](#许可)
+
+---
+
+## 功能
+
+| 模块 | 说明 |
+|---|---|
+| 学号 + 姓名登录 | 名单制（`data/private/roster.json`），HMAC 令牌，登录限流 40 次/分/IP |
+| 考点地图 | 5 章 40 考点，三级分级：必考核心（约 70%）/ 常考基础（约 20%）/ 一般了解（约 10%） |
+| 六步闭环 | 学考点 → 闯关测 → 看灯 → 自助归因 → 回炉判定；答错时给出错因选项与针对性提示 |
+| 达标即止 | 同一考点**连续答对** need 次（必考核心/常考基础 2 次，一般了解 1 次）即点亮「已过」 |
+| 间隔复习 | 答对后下次复习间隔 1 → 3 → 7 → 14 → 30 天；答错归零、1 天后回炉 |
+| 图表专项 | 95 张带图注真实图表；「读图例 → 找规律 → 得结论」三步填空，每步点「检查第 N 步」即时给分、给参考答案与未覆盖要点 |
+| 答案不下发 | `/api/xuekao/map` 只下发题干与选项；`ans` / `why` 仅在服务端判分后随结果返回 |
+| 教师只读端 | `/api/teacher/summary`（班级概览）、`/api/export?mask=1`（脱敏 CSV）、备份列表 / 立即备份 / 一键还原 |
+| 存储 | Node 22 内置 `node:sqlite`（WAL + 事务）；无 SQLite 环境自动降级 JSON 文件 |
+| 自动备份 | 启动时 + 每 6 小时检查，每日一份，保留 30 天 |
+
+## 快速开始
+
+要求：**Node.js ≥ 20（推荐 22）**，零依赖，无需 `npm install`。
+
+```bash
+git clone <你的仓库地址> geo-xuekao-center
+cd geo-xuekao-center
+
+# 1) 准备名单（仓库里只有示例名单，可直接先体验）
+cp data/private/roster.example.json data/private/roster.json
+#    按格式填入真实学生：{"classes":{"高一(1)班":[["学号","姓名"], ...]}}
+
+# 2) 启动（默认 3200 端口）
+node server.js
+# 学生入口   http://localhost:3200/
+# 教师口令   未设 TEACHER_TOKEN 时自动生成并写入 teacher_token.txt
+```
+
+浏览器打开 <http://localhost:3200/>，用示例账号 `20260101 / 张三` 登录即可体验完整流程。
+
+> 生产部署请务必设置 `SECRET` 与 `TEACHER_TOKEN` 环境变量，见 [环境变量](#环境变量) 与 [docs/DEPLOY.md](docs/DEPLOY.md)。
+
+## 环境变量
+
+| 变量 | 默认 | 说明 |
+|---|---|---|
+| `PORT` | `3200` | 监听端口 |
+| `HOST` | `0.0.0.0` | 监听地址 |
+| `GEO_DATA_DIR` | `./data` | 数据目录（`xuekao.db`、`backups/`、`private/`） |
+| `GEO_ROSTER` | `data/private/roster.json` | 外部名单文件路径（云主机可把名单放到源码目录之外） |
+| `SECRET` | `xuekao-center-2026` | 令牌签名附加密钥，**生产必须修改** |
+| `TEACHER_TOKEN` | 自动生成写入 `teacher_token.txt` | 教师接口口令 |
+
+完整示例见 [.env.example](.env.example)。
+
+## 目录结构
+
+```
+地球秘境学考中心/
+├── server.js                  # 服务端（零依赖，单文件 ~600 行）
+├── store_sqlite.js            # SQLite 存储层（kv 表 + 事务 + 备份/还原）
+├── package.json
+├── public/
+│   ├── index.html             # 单页应用：登录 / 考点地图 / 六步闭环 / 图表专项
+│   ├── design-system.css      # 设计系统（token / 组件 / 无障碍）
+│   ├── theme-v2.css           # 明亮主题
+│   └── figs/                  # 103 张配图（95 张图注图表 + 学考题图），8.2 MB
+├── content/
+│   ├── xuekao_map.json        # 考点地图：5 章 / 40 考点 / 140 题（含答案，仅服务端使用）
+│   └── figure_index.json      # 图表索引：95 张带图注图表（类型 / 图注 / 置信度）
+├── data/private/
+│   └── roster.example.json    # 示例名单（真实 roster.json 不入库）
+├── scripts/
+│   └── verify_xuekao_center.js# 自动化验收（27 项）
+├── docs/
+│   ├── ARCHITECTURE.md        # 架构与数据流
+│   ├── DEPLOY.md              # 部署（systemd / Docker / Nginx / HTTPS）
+│   └── DATA.md                # 数据字典与内容格式
+└── .github/workflows/ci.yml   # CI：语法检查 + 验收测试
+```
+
+## 接口一览
+
+| 方法 | 路径 | 鉴权 | 说明 |
+|---|---|---|---|
+| GET | `/api/health` | — | 健康检查：考点 / 题目 / 图表 / 名单数、存储引擎、备份数 |
+| GET | `/api/ping` | — | 存活探针 |
+| POST | `/api/login` | — | `{sid,name}` → `{ok,sid,name,cls,tk}` |
+| GET | `/api/xuekao/map` | — | 考点地图（**已剥离 ans/why**） |
+| GET | `/api/xuekao/state?sid&tk` | 学生令牌 | 40 个考点状态 + 今日日期 + 连胜 |
+| POST | `/api/kp/check` | 学生令牌 | `{sid,tk,kp,qid,picked}` → 服务端判分，返回 `correct/ans/why/next` |
+| GET | `/api/figures?confidence=high&type=` | — | 带图注图表列表（95 张） |
+| GET | `/api/figure/steps?src=` | — | 读图三步提示 |
+| POST | `/api/figure/check` | 学生令牌 | `{sid,tk,src,step,text}` → 本步得分 / 要点覆盖 / 参考答案 |
+| GET | `/api/teacher/summary?token=` | 教师口令 | 班级概览：40 考点逐点学习人数 / 过关人数、学生列表 |
+| GET | `/api/export?token=&mask=1` | 教师口令 | 导出 CSV（`mask=1` 脱敏学号与姓名） |
+| GET | `/api/backups?token=` | 教师口令 | 备份列表 |
+| POST | `/api/backup` | 教师口令 | 立即备份一份 |
+| POST | `/api/restore` | 教师口令 | `{name}` 还原指定备份（还原前自动留档） |
+
+## 达标规则与间隔复习
+
+```
+need = 必考核心(core) / 常考基础(base) → 2 ；一般了解(known) → 1
+已过(mastered) ⇔ 总作答 ≥ need 且 连续答对(reps) ≥ need 且 最近一次答对
+间隔阶梯 = [1, 3, 7, 14, 30] 天；答对 reps+1、取阶梯下一档；答错 reps=0、间隔回到 1 天
+```
+
+- 「连续答对」用 `reps` 计数：答对递增、答错归零，因此「连续」不会被历史高分掩盖。
+- 学生状态（`/api/xuekao/state`）由 `review` 表实时推导，不另存冗余状态，避免两处不一致。
+
+## 图表专项：读图三步
+
+1. **读图例**：这张图标了哪些要素？写出你能直接看到的关键信息。
+2. **找规律**：数值或空间分布有什么变化趋势？
+3. **得结论**：由这些规律可以推出什么地理结论？
+
+评分要点取自**真实图注**（按标点切分为要点，每步 3 个）；图注过短时用该步通用要点兜底。
+每步提交后即时返回：本步得分、要点覆盖率、已抓到 / 未覆盖要点、**参考答案（要点 + 整图图注）** 与下一步提示。
+得分口径：`0.5 × 要点覆盖 + 0.35 × 证据链（二元组覆盖 + 是否含具体数值）+ 0.15 × 充分度`。
+
+## 数据与隐私
+
+- **不入库**：`data/*.db`、`data/backups/`、`data/private/roster.json`、`teacher_token.txt`（见 `.gitignore`）。
+- 仓库只带 `roster.example.json` 示例名单；真实名单请自行准备，可用 `GEO_ROSTER` 指向源码目录之外。
+- 学生作答记录只存 `学号|考点` 维度的复习计数，不存姓名；导出默认带脱敏开关。
+- 详见 [SECURITY.md](SECURITY.md) 与 [docs/DATA.md](docs/DATA.md)。
+
+## 测试
+
+```bash
+node scripts/verify_xuekao_center.js     # 27 项：健康检查 / 登录鉴权 / 地图剥离答案 / 判分与达标 / 图表三步 / 教师接口
+```
+
+测试使用独立端口 + 临时数据目录 + 临时名单，**不会触碰 `data/` 正式数据**。
+
+## 部署
+
+- systemd 单元、Docker、Nginx 反代与 HTTPS 示例见 [docs/DEPLOY.md](docs/DEPLOY.md)。
+- 生产清单：设置 `SECRET`、`TEACHER_TOKEN`；准备 `data/private/roster.json`；把 `data/` 放到持久化卷；反向代理后限制 `/api/teacher/*`、`/api/export` 的来源 IP。
+
+## 相关项目
+
+本仓库是「地球秘境」系列三个独立项目之一：
+
+| 项目 | 定位 |
+|---|---|
+| **地球秘境**（主项目） | 必修一 21 课时五关闯关 · 学习中心 · 教师看板 · 家长端 · 作品集 · LTI 1.3 |
+| **地球秘境 · 学考中心**（本仓库） | 学考 40 考点自主过关 · 图表专项读图三步 |
+| **地球密码** | 高三地理一轮复习与考前特训（浙江选考真题 · 一轮复习学案） |
+
+## 许可
+
+代码 [MIT](LICENSE)；`content/` 与 `public/figs/` 中的题目、讲解与配图用于教学研究，版权归原权利人所有。

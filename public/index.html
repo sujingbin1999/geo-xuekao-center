@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>地球秘境 · 学考自主过关</title>
+<link rel="stylesheet" href="/design-system.css">
+<link rel="stylesheet" href="/theme-v2.css">
+<style>
+:root{
+  --x-bg:#F5F3EF; --x-bg2:#EBE8E2; --x-surface:#FFFEFC; --x-surface2:#F4F2ED;
+  --x-line:rgba(217,213,206,.95); --x-line2:rgba(190,185,177,.95);
+  --x-ink:#2F3338; --x-ink2:#555B62; --x-ink3:#82888F;
+  --x-brand:#5F7D95; --x-brand2:#8FA8BA; --x-brandink:#3F5668; --x-accent:#A9835F;
+  --x-ok:#5E8B72; --x-okbg:rgba(94,139,114,.13);
+  --x-warn:#A9855A; --x-warnbg:rgba(169,133,90,.14);
+  --x-err:#A26E68; --x-errbg:rgba(162,110,104,.13);
+  --x-r:14px; --x-sh:0 1px 2px rgba(58,66,74,.05),0 5px 16px -8px rgba(58,66,74,.14);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",system-ui,-apple-system,sans-serif;
+  color:var(--x-ink);font-size:15px;line-height:1.65;min-height:100vh;
+  background:radial-gradient(1100px 560px at 8% -12%,#DCE6EB 0%,rgba(220,230,235,0) 60%),
+    radial-gradient(920px 480px at 96% -2%,#EFE6DA 0%,rgba(239,230,218,0) 56%),
+    linear-gradient(180deg,#F5F3EF 0%,#ECE9E3 100%);background-attachment:fixed}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit}
+.wrap{max-width:1080px;margin:0 auto;padding:20px 18px 70px}
+header.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 18px;border-radius:16px;color:#F7F5F1;
+  background:linear-gradient(135deg,#46596C 0%,#536B7F 52%,#5E7789 100%);box-shadow:0 2px 14px -6px rgba(47,51,56,.45);margin-bottom:18px}
+header.top .logo{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-weight:700;font-size:20px;
+  background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28)}
+header.top h1{font-size:19px;margin:0;letter-spacing:.5px}
+header.top .sub{font-size:12px;opacity:.82;display:block}
+header.top .spacer{flex:1}
+header.top a.back{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);border-radius:9px;padding:6px 12px;font-size:13px}
+.card{background:var(--x-surface);border:1px solid var(--x-line);border-radius:var(--x-r);box-shadow:var(--x-sh);padding:18px 20px;margin-bottom:16px}
+.card h2{margin:0 0 4px;font-size:18px}
+.card h3{margin:0 0 8px;font-size:15px}
+.sub{color:var(--x-ink3);font-size:13px}
+.muted{color:var(--x-ink3);font-size:12.5px}
+.btn{appearance:none;border:none;cursor:pointer;border-radius:10px;padding:10px 18px;font-size:14px;font-weight:600;color:#fff;
+  background:linear-gradient(180deg,#6E8CA4,#5F7D95 52%,#4C677D);box-shadow:0 4px 12px -6px rgba(63,86,104,.7);transition:.15s}
+.btn:hover{filter:brightness(1.05)} .btn:active{transform:translateY(1px)}
+.btn.ghost{background:var(--x-surface);color:var(--x-brandink);border:1px solid var(--x-line2);box-shadow:none}
+.btn.sm{padding:7px 13px;font-size:13px;border-radius:8px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.btn.acc{background:linear-gradient(180deg,#B39370,#A9835F 52%,#8C6D4D)}
+.btnrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+
+/* 进度总览 */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.kpi{background:var(--x-surface2);border:1px solid var(--x-line);border-radius:12px;padding:14px;text-align:center}
+.kpi b{display:block;font-size:24px;color:var(--x-brandink);line-height:1.2}
+.kpi span{font-size:12px;color:var(--x-ink3)}
+.bar{height:9px;border-radius:99px;background:var(--x-bg2);overflow:hidden;margin:10px 0 4px}
+.bar > i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#8FA8BA,#5F7D95);transition:width .4s}
+
+/* 考点地图 */
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0 16px;font-size:12.5px;color:var(--x-ink2)}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.dot-core{background:#D9A441} .dot-base{background:#5F7D95} .dot-known{background:#B9B4AC}
+.dot-pass{background:#5E8B72} .dot-learn{background:#A9855A} .dot-new{background:#C9C4BC}
+.chapter{margin-bottom:20px}
+.chapter-t{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:16px;font-weight:600}
+.chapter-t .cnt{font-size:12px;color:var(--x-ink3);font-weight:400}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.kp{position:relative;border:1px solid var(--x-line);border-radius:12px;padding:13px 14px;background:var(--x-surface);cursor:pointer;transition:.15s;overflow:hidden}
+.kp:hover{transform:translateY(-2px);box-shadow:var(--x-sh);border-color:var(--x-line2)}
+.kp .lv{position:absolute;left:0;top:0;bottom:0;width:4px}
+.kp.lv-core .lv{background:#D9A441} .kp.lv-base .lv{background:#5F7D95} .kp.lv-known .lv{background:#B9B4AC}
+.kp .row1{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.kp .nm{font-weight:600;font-size:14px}
+.kp .lamp{font-size:11px;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.kp.st-pass .lamp{background:var(--x-okbg);color:#3F6A54}
+.kp.st-learn .lamp{background:var(--x-warnbg);color:#7C5F37}
+.kp.st-new .lamp{background:var(--x-bg2);color:var(--x-ink3)}
+.kp .lvtag{font-size:11px;color:var(--x-ink3);margin-top:6px}
+.kp .mini{height:6px;border-radius:99px;background:var(--x-bg2);overflow:hidden;margin-top:8px}
+.kp .mini i{display:block;height:100%;border-radius:99px;background:#5E8B72}
+.kp.st-learn .mini i{background:#A9855A}
+
+/* 今日任务区 */
+.todo{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--x-line)}
+.todo:last-child{border-bottom:none}
+.todo .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-size:17px;flex:0 0 auto;
+  background:var(--x-surface2);border:1px solid var(--x-line);color:var(--x-brandink)}
+.todo .grow{flex:1;min-width:0}
+.todo .grow b{font-size:14px}
+.todo .grow p{margin:2px 0 0;font-size:12.5px;color:var(--x-ink3)}
+
+/* 学习/答题 */
+.stage-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.stage-tag{font-size:12px;color:var(--x-brandink);background:rgba(95,125,149,.12);border-radius:999px;padding:3px 11px}
+.qstem{font-size:16px;font-weight:600;line-height:1.7;margin:6px 0 14px}
+.opt{display:block;width:100%;text-align:left;border:1px solid var(--x-line);border-radius:11px;padding:12px 14px;margin-bottom:9px;
+  background:var(--x-surface);cursor:pointer;font-size:14.5px;transition:.15s;color:var(--x-ink)}
+.opt:hover{border-color:var(--x-brand2);background:var(--x-surface2)}
+.opt .k{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:7px;background:var(--x-surface2);border:1px solid var(--x-line);
+  font-size:12px;margin-right:10px;font-weight:600;color:var(--x-brandink)}
+.opt.sel{border-color:var(--x-brand2);background:rgba(95,125,149,.08)}
+.opt.ok{border-color:#7FA98F;background:#E3EFE9}
+.opt.no{border-color:#B58C86;background:#F6E6E4}
+.opt.dim{opacity:.6}
+.fb{border-radius:12px;padding:14px 16px;margin-top:12px;font-size:14px}
+.fb.good{background:var(--x-okbg);border:1px solid rgba(94,139,114,.35)}
+.fb.bad{background:var(--x-errbg);border:1px solid rgba(162,110,104,.35)}
+.fb b{display:block;margin-bottom:4px}
+.why{margin-top:8px;font-size:13px;color:var(--x-ink2);line-height:1.7}
+.knowbox{background:var(--x-surface2);border:1px solid var(--x-line);border-radius:12px;padding:16px 18px;line-height:1.85}
+.knowbox h3{color:var(--x-brandink);margin-top:0}
+.pit{background:var(--x-warnbg);border-left:3px solid var(--x-warn);border-radius:8px;padding:10px 14px;margin-top:12px;font-size:13.5px}
+.cause-opts{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}
+.cause{padding:8px 14px;border:1px solid var(--x-line);border-radius:999px;background:var(--x-surface);cursor:pointer;font-size:13.5px}
+.cause:hover{border-color:var(--x-brand2)}
+.cause.sel{background:rgba(95,125,149,.14);border-color:var(--x-brand2);color:var(--x-brandink);font-weight:600}
+.empty{color:var(--x-ink3);text-align:center;padding:36px 10px}
+.hide{display:none!important}
+.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#2F3338;color:#fff;padding:10px 20px;border-radius:10px;
+  font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.toast.on{opacity:1}
+/* 图表专项 · 读图三步 */
+.figgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px;margin-top:12px}
+.figcard{border:1px solid var(--x-line);border-radius:11px;overflow:hidden;background:var(--x-surface);cursor:pointer;transition:.15s}
+.figcard:hover{transform:translateY(-2px);border-color:var(--x-brand2);box-shadow:var(--x-sh)}
+.figcard img{display:block;width:100%;height:88px;object-fit:cover;background:var(--x-surface2)}
+.figcard span{display:block;padding:6px 8px;font-size:12px;color:var(--x-ink2);line-height:1.4;height:44px;overflow:hidden}
+.figlayout{display:grid;grid-template-columns:minmax(250px,40%) 1fr;gap:18px;align-items:start}
+.figlayout > .figpic img{width:100%;border-radius:11px;border:1px solid var(--x-line);background:#fff}
+.figcap{margin-top:8px;font-size:12.5px;color:var(--x-ink2);line-height:1.6}
+.stepbox{border:1px solid var(--x-line);border-radius:12px;padding:12px 14px;margin-bottom:12px;background:var(--x-surface2)}
+.stepbox .q{font-weight:600;font-size:14px;margin-bottom:6px}
+.stepbox textarea{width:100%;border:1px solid var(--x-line2);border-radius:9px;padding:9px 11px;font-family:inherit;font-size:13.5px;
+  line-height:1.6;color:var(--x-ink);background:var(--x-surface);resize:vertical}
+.stepbox textarea:focus{outline:none;border-color:var(--x-brand2)}
+.ansbox{margin-top:7px;padding:8px 11px;border-left:3px solid var(--x-ok);border-radius:8px;background:var(--x-okbg);font-size:13px;line-height:1.7}
+.qfig{display:block;max-width:100%;margin:0 0 12px;border:1px solid var(--x-line);border-radius:10px;background:#fff}
+.qcap{font-size:12px;color:var(--x-ink3);margin:-4px 0 12px}
+@media(max-width:640px){
+  .figlayout{grid-template-columns:1fr}
+  .wrap{padding:14px 12px 60px}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .grid{grid-template-columns:1fr}
+  header.top h1{font-size:17px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="logo">考</div>
+    <div><h1>学考自主过关</h1><span class="sub">高一地理 · 必修一 · 浙江合格考 · 达标即止</span></div>
+    <div class="spacer"></div>
+    <span id="who" style="font-size:12px;opacity:.9"></span>
+    <a class="back" href="#" id="logout" style="display:none">退出登录</a>
+  </header>
+  <div id="view"></div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+'use strict';
+var ID = null, MAP = null, STATE = null, VIEW = 'home', CTX = {};
+function $(s){return document.querySelector(s)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(function(){t.classList.remove('on')},2200)}
+function api(p){return fetch(p+(p.indexOf('?')<0?'?':'&')+'sid='+encodeURIComponent(ID.sid)+'&tk='+encodeURIComponent(ID.tk)).then(function(r){return r.json()})}
+function post(p,b){return fetch(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({sid:ID.sid,tk:ID.tk},b||{}))}).then(function(r){return r.json()})}
+function view(){return $('#view')}
+
+/* 全部考点扁平化 */
+function allPoints(){
+  var out=[];
+  (MAP.chapters||[]).forEach(function(c){c.points.forEach(function(p){out.push(Object.assign({r:c.r,chapter:c.title},p))})});
+  return out;
+}
+function stateOf(k){
+  if(STATE&&STATE.points&&STATE.points[k])return STATE.points[k];
+  return {status:'new',mastery:0,seen:0,right:0,reps:0,need:2};
+}
+function lamp(status){return status==='mastered'?{cls:'st-pass',t:'已过'}:status==='learning'?{cls:'st-learn',t:'练习中'}:{cls:'st-new',t:'未过'}}
+
+/* ═══════════ 首页：考点地图 ═══════════ */
+function renderHome(){
+  VIEW='home';
+  var pts=allPoints();
+  var pass=pts.filter(function(p){return stateOf(p.k).status==='mastered'}).length;
+  var learn=pts.filter(function(p){return stateOf(p.k).status==='learning'}).length;
+  var corePts=pts.filter(function(p){return p.level==='core'});
+  var corePass=corePts.filter(function(p){return stateOf(p.k).status==='mastered'}).length;
+  var pct=Math.round(pass/pts.length*100);
+
+  var h='<div class="card"><h2>考点地图 · 达标即止</h2>'+
+    '<p class="sub">按浙江学考考情分三级：必考核心要拿下，常考基础要稳住，一般了解能认出即可。同一考点连续答对即点亮「已过」。</p>'+
+    '<div class="kpis" style="margin-top:14px">'+
+      '<div class="kpi"><b>'+pass+'/'+pts.length+'</b><span>考点已过</span></div>'+
+      '<div class="kpi"><b>'+corePass+'/'+corePts.length+'</b><span>必考核心已过</span></div>'+
+      '<div class="kpi"><b>'+learn+'</b><span>练习中</span></div>'+
+      '<div class="kpi"><b>'+pct+'%</b><span>总体过关率</span></div>'+
+    '</div><div class="bar"><i style="width:'+pct+'%"></i></div></div>';
+
+  h+='<div class="card"><div class="stage-head"><span class="stage-tag">图表专项 · 读图三步</span>'+
+    '<span class="muted">先读图例 → 再找规律 → 后下结论，每步点击检查即时显示正确答案</span></div>'+
+    '<p class="sub">从带图注的真实图表入手，填完一步检查一步，机器初判后给出参考答案与未覆盖要点。</p>'+
+    '<div class="btnrow"><button class="btn acc" id="openFig">进入图表专项 →</button></div></div>';
+
+  h+='<div class="card"><div class="stage-head"><button class="btn" id="startToday">领取今日任务 →</button>'+
+    '<button class="btn ghost sm" id="startWeak">专攻未过的必考点</button>'+
+    '<span class="muted">每天约 15 分钟，先回炉到期考点，再学新考点</span></div></div>';
+
+  h+='<div class="legend"><span><i class="dot-core"></i>必考核心</span><span><i class="dot-base"></i>常考基础</span>'+
+    '<span><i class="dot-known"></i>一般了解</span><span style="margin-left:12px"><i class="dot-pass"></i>已过</span>'+
+    '<span><i class="dot-learn"></i>练习中</span><span><i class="dot-new"></i>未过</span></div>';
+
+  (MAP.chapters||[]).forEach(function(c){
+    h+='<div class="chapter"><div class="chapter-t">'+esc(c.title)+' <span class="cnt">'+c.points.length+' 个考点</span></div><div class="grid">';
+    c.points.forEach(function(p){
+      var st=stateOf(p.k), lp=lamp(st.status);
+      h+='<div class="kp '+lp.cls+' lv-'+p.level+'" data-k="'+p.k+'"><span class="lv"></span>'+
+        '<div class="row1"><span class="nm">'+esc(p.t)+'</span><span class="lamp">'+lp.t+'</span></div>'+
+        '<div class="lvtag">'+p.levelName+' · '+p.qCount+' 题 · 答对 '+st.right+'/'+st.seen+'</div>'+
+        '<div class="mini"><i style="width:'+(st.mastery||0)+'%"></i></div></div>';
+    });
+    h+='</div></div>';
+  });
+  view().innerHTML=h;
+  $('#startToday').onclick=function(){startTask('today')};
+  $('#startWeak').onclick=function(){startTask('weak')};
+  $('#openFig').onclick=function(){renderFigureHome()};
+  Array.prototype.forEach.call(document.querySelectorAll('.kp'),function(el){
+    el.onclick=function(){openPoint(el.dataset.k)};
+  });
+}
+
+/* ═══════════ 六步闭环 ═══════════ */
+function startTask(mode){
+  var pts=allPoints();
+  var list;
+  if(mode==='weak'){
+    list=pts.filter(function(p){return p.level==='core'&&stateOf(p.k).status!=='mastered'}).slice(0,5);
+  }else{
+    var due=pts.filter(function(p){var s=stateOf(p.k);return s.status==='learning'});
+    list=due.slice(0,3);
+    if(list.length<5){
+      var fresh=pts.filter(function(p){return stateOf(p.k).status==='new'&&p.level!=='known'});
+      list=list.concat(fresh.slice(0,5-list.length));
+    }
+  }
+  if(!list.length){toast('今天的考点都过关了，很棒！');return}
+  CTX={queue:list,idx:0};
+  openPoint(list[0].k);
+}
+
+function openPoint(k){
+  var p=allPoints().filter(function(x){return x.k===k})[0];
+  if(!p)return;
+  CTX.point=p;
+  renderIntro(p);
+}
+
+/* 步骤② 学考点 */
+function renderIntro(p){
+  VIEW='learn';
+  var st=stateOf(p.k), lp=lamp(st.status);
+  var h='<div class="card"><div class="stage-head"><span class="stage-tag">板块 · 学考点</span>'+
+    '<span class="muted">'+esc(p.chapter)+' · '+p.levelName+'</span></div>'+
+    '<h2>'+esc(p.t)+' <span class="lamp '+lp.cls+'" style="font-size:11px;padding:2px 9px;border-radius:999px">'+lp.t+'</span></h2>'+
+    '<div class="knowbox"><h3>知识卡 · '+esc(p.book)+'</h3><div>'+esc(p.desc||'（本考点讲解见课本）')+'</div>'+
+    (p.pit?'<div class="pit"><b>易错提醒：</b>'+esc(p.pit)+'</div>':'')+'</div>'+
+    '<div class="btnrow"><button class="btn" id="toQuiz">学会了，去闯关 →</button>'+
+    '<button class="btn ghost" id="skipPoint">先跳过</button></div></div>';
+  view().innerHTML=h;
+  $('#toQuiz').onclick=function(){renderQuiz(p,0)};
+  $('#skipPoint').onclick=function(){nextPoint()};
+}
+
+/* 步骤③ 闯关测 */
+function renderQuiz(p,qi){
+  VIEW='quiz';
+  var qs=p.questions||[];
+  if(!qs.length){toast('本考点暂无配套题目，去看看课本吧');nextPoint();return}
+  if(qi>=qs.length){finishPoint(p);return}
+  var q=qs[qi],picked=null;
+  var imgs=figureImgs(q), imgHtml='';
+  if(imgs.length){
+    imgHtml=imgs.map(function(src){return '<img class="qfig" src="'+esc(src)+'" alt="题图">'}).join('')+
+      (q.figCap?'<div class="qcap">图注：'+esc(q.figCap)+'</div>':'');
+  }
+  var h='<div class="card"><div class="stage-head"><span class="stage-tag">步骤③ · 闯关测</span>'+
+    '<span class="muted">'+esc(p.t)+' · 第 '+(qi+1)+'/'+qs.length+' 题</span></div>'+
+    '<div class="qstem">'+esc(q.stem)+'</div>'+imgHtml+'<div id="opts">';
+  q.opts.forEach(function(o,i){h+='<button class="opt" data-i="'+i+'"><span class="k">'+'ABCD'[i]+'</span>'+esc(o)+'</button>'});
+  h+='</div><div id="fb"></div></div>';
+  view().innerHTML=h;
+  Array.prototype.forEach.call(document.querySelectorAll('#opts .opt'),function(btn){
+    btn.onclick=function(){
+      if(picked!==null)return;
+      picked=Number(btn.dataset.i);
+      grade(p,q,picked,qi);
+    };
+  });
+}
+
+/* 判分：提交服务端 /api/kp/check，由服务端判分并返回答案与解析（答案不下发到页面） */
+function grade(p,q,picked,qi){
+  var opts=document.querySelectorAll('#opts .opt');
+  Array.prototype.forEach.call(opts,function(btn){btn.disabled=true});
+  post('/api/kp/check',{lesson:p.r,qid:q.id,kp:p.k,picked:[picked]}).then(function(r){
+    if(!r||!r.ok){
+      toast((r&&r.err)||'提交失败');
+      Array.prototype.forEach.call(opts,function(btn){btn.disabled=false});
+      return;
+    }
+    var correct=!!r.correct, ans=r.ans||[], why=r.why||'';
+    Array.prototype.forEach.call(opts,function(btn){
+      var i=Number(btn.dataset.i);
+      btn.classList.remove('sel');
+      if(ans.indexOf(i)>=0)btn.classList.add('ok');
+      else if(i===picked)btn.classList.add('no');
+      else btn.classList.add('dim');
+    });
+    CTX.lastCorrect=correct;
+    var h='<div class="fb '+(correct?'good':'bad')+'"><b>'+(correct?'答对了':'答错了')+'</b>'+
+      (why?'<div class="why">'+esc(why)+'</div>':'')+'</div>';
+    if(!correct){
+      h+='<div class="card" style="margin-top:12px;box-shadow:none;background:var(--x-surface2)">'+
+        '<h3>步骤⑤ · 自助归因：这题错在哪？</h3><p class="muted">选一个最贴近的原因，系统会给你针对性提示</p>'+
+        '<div class="cause-opts">';
+      (MAP.causes||[]).forEach(function(c){h+='<button class="cause" data-tag="'+esc(c.tag)+'">'+esc(c.tag)+'</button>'});
+      h+='</div><div id="causeTip" class="muted"></div></div>';
+    }
+    h+='<div class="btnrow"><button class="btn" id="nextQ">'+(qi+1<(p.questions||[]).length?'下一题 →':'完成本题组 →')+'</button></div>';
+    $('#fb').innerHTML=h;
+    Array.prototype.forEach.call(document.querySelectorAll('.cause'),function(c){
+      c.onclick=function(){
+        Array.prototype.forEach.call(document.querySelectorAll('.cause'),function(x){x.classList.remove('sel')});
+        c.classList.add('sel');
+        var tag=c.dataset.tag;
+        var rule=(MAP.causes||[]).filter(function(x){return x.tag===tag})[0];
+        $('#causeTip').innerHTML='<b style="color:var(--x-brandink)">'+esc(tag)+'：</b>'+esc(rule?rule.tip:'回到课本对应知识点再核对一遍。');
+      };
+    });
+    $('#nextQ').onclick=function(){renderQuiz(p,qi+1)};
+  }).catch(function(e){
+    toast('提交失败：'+e.message);
+    Array.prototype.forEach.call(opts,function(btn){btn.disabled=false});
+  });
+}
+
+/* 步骤④ 看灯 + 步骤⑥ 回炉判定 */
+function finishPoint(p){
+  VIEW='result';
+  // 刷新状态
+  api('/api/xuekao/state').then(function(r){
+    if(r.ok)STATE=r;
+    var st=stateOf(p.k), lp=lamp(st.status);
+    var passed=st.status==='mastered';
+    var h='<div class="card"><div class="stage-head"><span class="stage-tag">步骤④ · 看灯</span></div>'+
+      '<h2>'+esc(p.t)+' · '+lp.t+'</h2>'+
+      '<p class="sub">答对 '+st.right+' / '+st.seen+' 次 · 掌握度 '+(st.mastery||0)+'%</p>'+
+      '<div class="bar"><i style="width:'+(st.mastery||0)+'%"></i></div>'+
+      (passed?'<p style="color:var(--x-ok);margin-top:10px">✓ 这个考点已点亮，达标记入「已过」，之后按间隔安排回炉巩固。</p>'
+             :'<p style="color:var(--x-warn);margin-top:10px">↻ 还没到「已过」。连续答对会点亮它；错题已进入回炉队列，1/3/7 天后再来。</p>')+
+      '<div class="btnrow"><button class="btn" id="nextPoint">下一个考点 →</button>'+
+      '<button class="btn ghost" id="again">再练本考点</button>'+
+      '<button class="btn ghost" id="home">返回考点地图</button></div></div>';
+    view().innerHTML=h;
+    $('#nextPoint').onclick=nextPoint;
+    $('#again').onclick=function(){renderQuiz(p,0)};
+    $('#home').onclick=renderHome;
+  });
+}
+function nextPoint(){
+  if(CTX.queue&&CTX.idx+1<CTX.queue.length){CTX.idx++;openPoint(CTX.queue[CTX.idx].k)}
+  else{renderHome();toast('本轮任务完成！')}
+}
+
+/* ═══════════ 图表专项 · 读图三步（随时可进，即时反馈） ═══════════ */
+function figureImgs(f){
+  if(!f)return [];
+  return Array.isArray(f.img)?f.img:(f.img?[f.img]:[]);
+}
+function renderFigureHome(){
+  VIEW='figure';
+  view().innerHTML='<div class="card"><div class="stage-head"><span class="stage-tag">图表专项 · 读图三步</span>'+
+    '<button class="btn ghost sm" id="figHome">← 返回考点地图</button></div>'+
+    '<h2>选一张图，开始三步判读</h2><p class="sub">只展示带真实图注的图表。每步填入内容后点「检查第 N 步」，立即显示正确答案与未覆盖要点。</p>'+
+    '<div id="figList"><div class="empty">加载中…</div></div></div>';
+  $('#figHome').onclick=renderHome;
+  api('/api/figures?confidence=high').then(function(r){
+    var items=(r&&r.items||[]).filter(function(f){return f.cap&&String(f.cap).trim()});
+    if(!items.length){$('#figList').innerHTML='<div class="empty">暂无带图注的图表</div>';return}
+    var h='<div class="muted">共 '+items.length+' 张带图注图表（显示前 60 张）</div><div class="figgrid">';
+    items.slice(0,60).forEach(function(f,i){
+      h+='<div class="figcard" data-i="'+i+'"><img src="'+esc(f.src)+'" alt="'+esc(f.cap)+'" loading="lazy">'+
+        '<span>'+esc((f.cap||'').slice(0,46))+'</span></div>';
+    });
+    h+='</div>';
+    $('#figList').innerHTML=h;
+    Array.prototype.forEach.call(document.querySelectorAll('.figcard'),function(el){
+      el.onclick=function(){openFigureTask(items[Number(el.dataset.i)])};
+    });
+  }).catch(function(e){$('#figList').innerHTML='<div class="empty">加载失败：'+esc(e.message)+'</div>'});
+}
+function openFigureTask(f){
+  VIEW='figureStep';
+  view().innerHTML='<div class="card"><div class="stage-head"><span class="stage-tag">图表专项 · 读图三步</span>'+
+    '<button class="btn ghost sm" id="figBack">← 返回图表库</button></div><div class="empty">加载判读步骤…</div></div>';
+  $('#figBack').onclick=renderFigureHome;
+  api('/api/figure/steps?src='+encodeURIComponent(f.src)).then(function(r){
+    if(!r||!r.ok){view().innerHTML='<div class="card"><div class="empty">'+esc((r&&r.err)||'加载失败')+'</div></div>';return}
+    var h='<div class="card"><div class="stage-head"><span class="stage-tag">图表专项 · 读图三步</span>'+
+      '<button class="btn ghost sm" id="figBack2">← 返回图表库</button></div>'+
+      '<h2>'+esc(f.label||'图表判读')+'</h2>'+
+      '<div class="figlayout"><div class="figpic"><img src="'+esc(f.src)+'" alt="'+esc(f.cap||'')+'">'+
+      '<div class="figcap"><b>图注：</b>'+esc(f.cap||'（无图注，按三步法自行判读）')+'</div></div><div>';
+    (r.steps||[]).forEach(function(s,i){
+      h+='<div class="stepbox"><div class="q">第 '+(i+1)+' 步 · '+esc(s.prompt)+'</div>'+
+        '<textarea id="figStep'+i+'" rows="2" placeholder="写下你的判读，至少 4 个字…"></textarea>'+
+        '<div class="btnrow" style="margin-top:6px"><button class="btn sm" data-step="'+i+'">检查第 '+(i+1)+' 步</button></div>'+
+        '<div id="figFb'+i+'" class="fb hide"></div></div>';
+    });
+    h+='</div></div></div>';
+    view().innerHTML=h;
+    $('#figBack2').onclick=renderFigureHome;
+    Array.prototype.forEach.call(document.querySelectorAll('button[data-step]'),function(b){
+      b.onclick=function(){checkFigureStep(f,Number(b.dataset.step),b)};
+    });
+  }).catch(function(e){toast('加载失败：'+e.message)});
+}
+function checkFigureStep(f,i,btn){
+  var text=$('#figStep'+i).value.trim();
+  var fb=$('#figFb'+i);
+  if(text.length<4){fb.className='fb bad';fb.textContent='请至少写 4 个字再检查';fb.classList.remove('hide');return}
+  btn.disabled=true;btn.textContent='检查中…';
+  post('/api/figure/check',{src:f.src,step:i+1,text:text}).then(function(r){
+    btn.disabled=false;btn.textContent='检查第 '+(i+1)+' 步';
+    fb.classList.remove('hide');
+    if(!r||!r.ok){fb.className='fb bad';fb.textContent=(r&&r.err)||'检查失败';return}
+    fb.className='fb '+(r.score>=60?'good':'bad');
+    var h='<b>本步 '+r.score+' 分 · 要点覆盖 '+r.coverage+'%</b>'+
+      '<div class="ansbox"><b>正确答案（参考答案）：</b>'+esc(r.answer||r.ref||'')+'</div>';
+    if(r.hitKeys&&r.hitKeys.length)h+='<div class="why">已抓到：'+r.hitKeys.map(esc).join('、')+'</div>';
+    if(r.missKeys&&r.missKeys.length)h+='<div class="why">未覆盖：'+r.missKeys.map(esc).join('、')+'</div>';
+    h+='<div class="why">提示：'+esc(r.tip||'')+'</div>';
+    fb.innerHTML=h;
+  }).catch(function(e){btn.disabled=false;btn.textContent='检查第 '+(i+1)+' 步';fb.className='fb bad';fb.textContent='检查失败：'+e.message;fb.classList.remove('hide')});
+}
+
+/* ═══════════ 登录与启动 ═══════════ */
+function renderLogin(msg){
+  $('#who').textContent='';
+  $('#logout').style.display='none';
+  view().innerHTML='<div class="card"><h2>学号 + 姓名登录</h2>'+
+    '<p class="sub">使用老师提供的学号与姓名登录；登录状态保存在本机浏览器，下次打开自动进入。</p>'+
+    '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">'+
+    '<input id="inSid" placeholder="学号" autocomplete="username" style="padding:10px 12px;border-radius:10px;border:1px solid var(--x-line2);background:var(--x-surface);color:var(--x-ink);font-size:14px;flex:1 1 160px">'+
+    '<input id="inName" placeholder="姓名" autocomplete="name" style="padding:10px 12px;border-radius:10px;border:1px solid var(--x-line2);background:var(--x-surface);color:var(--x-ink);font-size:14px;flex:1 1 140px">'+
+    '<button class="btn" id="btnLogin">登录</button></div>'+
+    '<div class="muted" id="loginMsg" role="status" aria-live="polite" style="margin-top:10px">'+esc(msg||'')+'</div></div>';
+  $('#btnLogin').onclick=doLogin;
+  $('#inName').onkeydown=function(e){if(e.key==='Enter')doLogin()};
+  $('#inSid').onkeydown=function(e){if(e.key==='Enter')$('#inName').focus()};
+}
+function doLogin(){
+  var sid=$('#inSid').value.trim(), name=$('#inName').value.trim();
+  if(!sid||!name){$('#loginMsg').textContent='请填写学号和姓名';return}
+  $('#btnLogin').disabled=true;
+  fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sid:sid,name:name})})
+    .then(function(r){return r.json()}).then(function(r){
+      if(!r||!r.ok){$('#loginMsg').textContent=(r&&r.err)||'登录失败';$('#btnLogin').disabled=false;return}
+      ID={sid:r.sid,name:r.name,cls:r.cls,tk:r.tk};
+      try{localStorage.setItem('XK_IDENTITY',JSON.stringify(ID))}catch(e){}
+      loadData();
+    }).catch(function(e){$('#loginMsg').textContent='登录失败：'+e.message;$('#btnLogin').disabled=false});
+}
+function loadData(){
+  $('#who').textContent=ID.name+' · '+(ID.cls||'');
+  $('#logout').style.display='';
+  Promise.all([api('/api/xuekao/map'),api('/api/xuekao/state')]).then(function(rs){
+    if(!rs[0].ok){toast('考点地图加载失败');return}
+    if(!rs[1].ok){
+      try{localStorage.removeItem('XK_IDENTITY')}catch(e){}
+      ID=null; renderLogin('登录已失效，请重新登录'); return;
+    }
+    MAP=rs[0].map; STATE=rs[1];
+    renderHome();
+  }).catch(function(e){toast('加载失败：'+e.message)});
+}
+function boot(){
+  try{ID=JSON.parse(localStorage.getItem('XK_IDENTITY')||'null')}catch(e){ID=null}
+  var lo=$('#logout');
+  if(lo)lo.onclick=function(e){
+    e.preventDefault();
+    try{localStorage.removeItem('XK_IDENTITY')}catch(_){}
+    ID=null; renderLogin('已退出登录');
+  };
+  if(!ID||!ID.sid||!ID.tk){renderLogin();return}
+  loadData();
+}
+boot();
+</script>
+</body>
+</html>

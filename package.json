@@ -1,0 +1,17 @@
+{
+  "name": "geo-xuekao-center",
+  "version": "1.0.0",
+  "private": false,
+  "description": "地球秘境 · 学考中心：高一地理学业水平合格考自主过关（40 考点 · 140 题 · 图表专项读图三步 · 间隔复习）",
+  "main": "server.js",
+  "license": "MIT",
+  "keywords": ["geography", "education", "xuekao", "spaced-repetition", "nodejs"],
+  "scripts": {
+    "start": "node server.js",
+    "test": "node scripts/verify_xuekao_center.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {}
+}
