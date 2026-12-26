@@ -28,6 +28,15 @@ const HOST = process.env.HOST || '0.0.0.0';
 /* 在线演示免登录开关：仅当启动参数带 DEMO_MODE=1 时开启；
    GitHub 源码默认不带，保持名单制登录（真实课堂不受影响）。 */
 const DEMO_MODE = /^(1|true|yes)$/i.test(process.env.DEMO_MODE || '');
+/* 专业版配置：收款码放 public/pay/，价格与微信号可通过环境变量覆盖 */
+const PRO_INFO = {
+  price: process.env.PRO_PRICE || '29 元 / 180 天',
+  contact: process.env.PRO_CONTACT || '',
+  payQr: '/pay/pay_qr.png',
+  contactQr: '/pay/contact_qr.png',
+};
+const ADMIN_KEY = String(process.env.ADMIN_KEY || '').trim();
+const PRO_FILE = path.join(DATA_DIR, 'pro_store.json');
 function demoAccount() {
   const e = ROSTER.entries().next().value;
   return e ? { sid: String(e[0]), name: e[1] && e[1].name } : null;
@@ -64,10 +73,21 @@ function loadStore(name, file) {
 }
 loadStore('review', REVIEW_FILE);
 
+/* 访客（g_ 前缀）的复习记录只保留在内存中，落盘/SQLite 时一律过滤，确保刷新即清零且绝不写进数据库 */
+function isGuestSid(sid) { return typeof sid === 'string' && sid.indexOf('g_') === 0; }
+function persistReview() {
+  const out = {};
+  for (const k of Object.keys(MEM.review)) {
+    const sid = k.split('|')[0];
+    if (!isGuestSid(sid)) out[k] = MEM.review[k];
+  }
+  return out;
+}
 const saveTimers = {};
 function saveStore(name) {
+  const data = name === 'review' ? persistReview() : MEM[name];
   if (STORE.isReady()) {
-    try { STORE.saveAll(name, MEM[name]); return; } catch (e) { console.warn('[store] 写入失败：' + e.message); }
+    try { STORE.saveAll(name, data); return; } catch (e) { console.warn('[store] 写入失败：' + e.message); }
   }
   if (saveTimers[name]) return;
   saveTimers[name] = setTimeout(() => {
@@ -75,7 +95,7 @@ function saveStore(name) {
     try {
       fs.mkdirSync(DATA_DIR, { recursive: true });
       const tmp = STORE_FILES[name] + '.tmp';
-      fs.writeFileSync(tmp, JSON.stringify(MEM[name], null, 1), 'utf8');
+      fs.writeFileSync(tmp, JSON.stringify(data, null, 1), 'utf8');
       fs.renameSync(tmp, STORE_FILES[name]);
     } catch (e) { console.warn('[store] JSON 写入失败：' + e.message); }
   }, 1200);
@@ -83,11 +103,60 @@ function saveStore(name) {
 }
 function flushStoreSync() {
   if (saveTimers.review) { clearTimeout(saveTimers.review); saveTimers.review = null; }
-  if (STORE.isReady()) { try { STORE.saveAll('review', MEM.review); return; } catch (e) { /* ignore */ } }
+  const data = persistReview();
+  if (STORE.isReady()) { try { STORE.saveAll('review', data); return; } catch (e) { /* ignore */ } }
   try {
     fs.mkdirSync(DATA_DIR, { recursive: true });
-    fs.writeFileSync(REVIEW_FILE, JSON.stringify(MEM.review, null, 1), 'utf8');
+    fs.writeFileSync(REVIEW_FILE, JSON.stringify(data, null, 1), 'utf8');
   } catch (e) { /* ignore */ }
+}
+
+/* ═══════════════ 专业版档案与激活码（独立文件原子落盘） ═══════════════ */
+function loadProStore() {
+  try { const j = JSON.parse(fs.readFileSync(PRO_FILE, 'utf8')); return { codes: j.codes || {}, users: j.users || {} }; }
+  catch (e) { return { codes: {}, users: {} }; }
+}
+function saveProStore(j) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  const tmp = PRO_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(j, null, 2), 'utf8');
+  fs.renameSync(tmp, PRO_FILE);
+}
+function proUidForCode(code) { return 'p_' + crypto.createHash('sha256').update('xk-pro:' + code).digest('hex').slice(0, 12); }
+function loginWithProCode(rawCode, guestSid, guestTk) {
+  const code = String(rawCode || '').trim().toUpperCase();
+  const ps = loadProStore();
+  const c = ps.codes[code];
+  if (!c) return { status: 404, body: { ok: false, err: '激活码无效，请核对后重试' } };
+  let sid = c.usedBy || null;
+  const firstActivate = !sid || !ps.users[sid];
+  if (firstActivate) {
+    sid = proUidForCode(code);
+    const planUntil = Date.now() + (Number(c.days) || 180) * 86400000;
+    ps.users[sid] = { sid, name: '专业版学员', plan: 'pro', planUntil, createdAt: ps.users[sid] ? ps.users[sid].createdAt : Date.now() };
+    c.usedBy = sid; c.usedAt = c.usedAt || Date.now();
+    /* 首次开通：把本次访客内存进度迁移到专业档案下，并落盘保存 */
+    if (isGuestSid(guestSid) && verifyToken(guestSid, guestTk)) {
+      Object.keys(MEM.review).forEach((k) => {
+        if (k.indexOf(guestSid + '|') === 0) MEM.review[sid + '|' + k.slice((guestSid + '|').length)] = MEM.review[k];
+      });
+      saveStore('review');
+    }
+    saveProStore(ps);
+  }
+  const u = ps.users[sid];
+  if (!u || (u.planUntil && u.planUntil < Date.now())) {
+    return { status: 403, body: { ok: false, err: '该专业版已到期，请联系老师续期' } };
+  }
+  saveProStore(ps);
+  return {
+    status: 200,
+    body: {
+      ok: true, sid: u.sid, name: u.name, cls: '专业版', tk: sign(u.sid), pro: true, plan: 'pro', planUntil: u.planUntil,
+      firstActivate,
+      message: firstActivate ? '已开通专业版（' + (c.days || 180) + ' 天），云端进度已开始保存' : '已找回你的专业版进度（有效期至 ' + new Date(u.planUntil).toLocaleDateString('zh-CN') + '）',
+    },
+  };
 }
 
 /* ═══════════════ 名单 ═══════════════ */
@@ -385,6 +454,66 @@ const server = http.createServer(async (req, res) => {
     const chk = checkRoster(d.sid, d.name);
     if (!chk.ok) return sendJson(res, 200, { ok: false, err: chk.reason });
     return sendJson(res, 200, { ok: true, sid: chk.sid, name: chk.name, cls: chk.cls, tk: sign(chk.sid) });
+  }
+
+  /* ── 访客体验与专业版（免登录专区） ── */
+  if (req.method === 'GET' && p === '/api/pro/info') {
+    return sendJson(res, 200, { ok: true, demo: DEMO_MODE, price: PRO_INFO.price, contact: PRO_INFO.contact, payQr: PRO_INFO.payQr, contactQr: PRO_INFO.contactQr });
+  }
+  if (req.method === 'POST' && p === '/api/auth/guest') {
+    if (!DEMO_MODE) return sendJson(res, 403, { ok: false, err: '访客体验仅在在线演示模式下开放' });
+    const sid = 'g_' + crypto.randomBytes(8).toString('hex');
+    return sendJson(res, 200, { ok: true, sid, name: '体验访客', cls: '在线体验', tk: sign(sid), guest: true });
+  }
+  if (req.method === 'POST' && p === '/api/pro/login') {
+    const d = await readBody(req);
+    const r = loginWithProCode(d.code, norm(d.guestSid), String(d.guestTk || ''));
+    return sendJson(res, r.status, r.body);
+  }
+  if (req.method === 'POST' && p === '/api/admin/pro') {
+    if (!ADMIN_KEY || String(req.headers['x-admin-key'] || '') !== ADMIN_KEY) {
+      return sendJson(res, 403, { ok: false, err: '未配置管理密钥或密钥不正确（服务端需设置环境变量 ADMIN_KEY）' });
+    }
+    const d = await readBody(req);
+    if (d.action === 'generate') {
+      const days = Math.min(3650, Math.max(1, Number(d.days) || 180));
+      const count = Math.min(200, Math.max(1, Number(d.count) || 5));
+      const ps = loadProStore();
+      const made = [];
+      for (let i = 0; i < count; i++) {
+        const raw = crypto.randomBytes(4).toString('hex').toUpperCase();
+        const code = 'XK-' + raw.slice(0, 4) + '-' + raw.slice(4, 8);
+        ps.codes[code] = { days, createdAt: Date.now(), usedBy: null, usedAt: null };
+        made.push(code);
+      }
+      saveProStore(ps);
+      return sendJson(res, 200, { ok: true, made, days, total: Object.keys(ps.codes).length });
+    }
+    if (d.action === 'list') {
+      const ps = loadProStore();
+      const list = Object.entries(ps.codes).map(([code, c]) => {
+        const u = ps.users[c.usedBy];
+        return { code, days: c.days, activated: !!c.usedBy, usedAt: c.usedAt || 0, planUntil: u ? u.planUntil || 0 : 0 };
+      });
+      return sendJson(res, 200, { ok: true, total: list.length, list });
+    }
+    if (d.action === 'export') {
+      const ps = loadProStore();
+      const review = {};
+      Object.keys(MEM.review).forEach((k) => { if (k.indexOf('p_') === 0) review[k] = MEM.review[k]; });
+      return sendJson(res, 200, { ok: true, exportedAt: Date.now(), codes: ps.codes, users: ps.users, review });
+    }
+    if (d.action === 'import') {
+      if (!d.data || !d.data.codes || !d.data.users) return sendJson(res, 400, { ok: false, err: '备份格式不正确' });
+      saveProStore({ codes: d.data.codes, users: d.data.users });
+      if (d.data.review && typeof d.data.review === 'object') {
+        Object.keys(MEM.review).forEach((k) => { if (k.indexOf('p_') === 0) delete MEM.review[k]; });
+        Object.assign(MEM.review, d.data.review);
+        saveStore('review');
+      }
+      return sendJson(res, 200, { ok: true, message: '专业版备份已恢复' });
+    }
+    return sendJson(res, 400, { ok: false, err: '不支持的 action' });
   }
 
   /* ── 考点地图（不含答案） ── */

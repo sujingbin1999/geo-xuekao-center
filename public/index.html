@@ -149,6 +149,18 @@ header.top a.back{background:rgba(255,255,255,.14);border:1px solid rgba(255,255
   .grid{grid-template-columns:1fr}
   header.top h1{font-size:17px}
 }
+
+.pro-banner{border-radius:12px;padding:11px 15px;margin-bottom:16px;font-size:13px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
+.pro-banner.guest{background:#fff8e6;border:1px solid #f0d48a;color:#7a5200}
+.pro-banner.pro{background:#ecfdf3;border:1px solid #a8e6bf;color:#1d6b3a}
+.pro-banner button{white-space:nowrap}
+.cmp-tbl{width:100%;border-collapse:collapse;font-size:13.5px;margin:8px 0 14px}
+.cmp-tbl th,.cmp-tbl td{border:1px solid var(--x-line);padding:8px 10px;text-align:left}
+.cmp-tbl th{background:var(--x-surface2)}
+.qr-box{border:1px dashed var(--x-line2);border-radius:10px;background:var(--x-surface2);text-align:center;padding:12px;margin-bottom:10px}
+.qr-box img{max-width:200px;width:100%;height:auto;display:block;margin:0 auto}
+.pay-grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:640px){.pay-grid2{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -158,9 +170,20 @@ header.top a.back{background:rgba(255,255,255,.14);border:1px solid rgba(255,255
     <div><h1>学考自主过关</h1><span class="sub">高一地理 · 必修一 · 浙江合格考 · 达标即止</span></div>
     <div class="spacer"></div>
     <span id="who" style="font-size:12px;opacity:.9"></span>
+    <a class="back" href="#" id="btnPro" style="background:rgba(233,190,105,.28);border-color:rgba(233,190,105,.6)">专业版</a>
     <a class="back" href="#" id="logout" style="display:none">退出登录</a>
   </header>
+  <div id="proBanner" style="display:none"></div>
   <div id="view"></div>
+</div>
+<div id="proModal" style="display:none;position:fixed;inset:0;background:rgba(30,38,46,.55);z-index:999;overflow-y:auto;padding:24px 12px">
+  <div style="max-width:680px;margin:20px auto;background:var(--x-surface);border-radius:16px;padding:22px 24px;box-shadow:0 20px 50px rgba(0,0,0,.25)">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+      <h2 style="margin:0;font-size:20px">专业版 · 云端保存进度</h2>
+      <button class="btn ghost sm" id="proClose">关闭 ✕</button>
+    </div>
+    <div id="proModalBody" style="margin-top:12px"></div>
+  </div>
 </div>
 <div class="toast" id="toast"></div>
 <script>
@@ -480,44 +503,121 @@ function doLogin(){
       loadData();
     }).catch(function(e){$('#loginMsg').textContent='登录失败：'+e.message;$('#btnLogin').disabled=false});
 }
+function renderProBanner(){
+  var b=$('#proBanner'); if(!b) return;
+  if(!ID){b.style.display='none';return}
+  b.style.display='flex';
+  if(ID.guest){
+    b.className='pro-banner guest';
+    b.innerHTML='<span><b>免费体验模式</b> · 40 个考点与图表专项全部免费开放，但进度不保存（刷新或关闭页面即清零）。开通专业版可长期保存到云端。</span><button class="btn sm acc" onclick="openProModal()">开通进度保存</button>';
+  }else if(ID.pro){
+    b.className='pro-banner pro';
+    b.innerHTML='<span><b>专业版</b> · 过关进度已自动保存到云端'+(ID.planUntil?'（有效期至 '+new Date(ID.planUntil).toLocaleDateString('zh-CN')+'）':'')+'，换设备输入激活码即可找回。</span><button class="btn sm ghost" onclick="openProModal()">管理专业版</button>';
+  }else{
+    b.style.display='none';
+  }
+}
 function loadData(){
-  $('#who').textContent=ID.name+' · '+(ID.cls||'');
+  $('#who').textContent=ID.guest?'体验访客':(ID.pro?'专业版学员':ID.name+' · '+(ID.cls||''));
   $('#logout').style.display='';
+  $('#logout').textContent=ID.guest?'重开（清空本次）':'退出登录';
+  renderProBanner();
   Promise.all([api('/api/xuekao/map'),api('/api/xuekao/state')]).then(function(rs){
     if(!rs[0].ok){toast('考点地图加载失败');return}
     if(!rs[1].ok){
       try{localStorage.removeItem('XK_IDENTITY')}catch(e){}
+      if(window.__XK_DEMO){startGuest();return}
       ID=null; renderLogin('登录已失效，请重新登录'); return;
     }
     MAP=rs[0].map; STATE=rs[1];
     renderHome();
   }).catch(function(e){toast('加载失败：'+e.message)});
 }
+function startGuest(){
+  fetch('/api/auth/guest',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})
+    .then(function(r){return r.json()}).then(function(r){
+      if(r&&r.ok&&r.sid){ID={sid:r.sid,name:r.name,cls:r.cls,tk:r.tk,guest:true};STATE=null;loadData()}
+      else renderLogin();
+    }).catch(function(){renderLogin()});
+}
+function openProModal(){
+  $('#proModal').style.display='block';
+  renderProModal();
+}
+function closeProModal(){$('#proModal').style.display='none'}
+function renderProModal(){
+  var body=$('#proModalBody');
+  if(ID&&ID.pro){
+    var until=ID.planUntil?new Date(ID.planUntil).toLocaleDateString('zh-CN'):'';
+    body.innerHTML='<p>当前已开通<b style="color:#16a34a">专业版</b>'+(until?'（有效期至 '+until+'）':'')+'，进度已自动云端保存。</p>'+
+      '<div class="card" style="box-shadow:none"><h3>换设备找回进度</h3><p class="sub">在其他手机或电脑上打开本站，点击右上角「专业版」，输入你的激活码即可恢复全部云端进度。请妥善保管激活码。</p></div>'+
+      '<p class="muted">想查看已购激活码或退出专业版？点击「退出专业版」仅清除本机登录状态，云端进度不会丢失。</p>'+
+      '<div class="btnrow"><button class="btn ghost" id="proQuitBtn">退出专业版（回体验模式）</button></div>';
+    $('#proQuitBtn').onclick=function(){
+      localStorage.removeItem('XK_IDENTITY'); closeProModal();
+      if(window.__XK_DEMO){startGuest()}else{ID=null;location.reload()}
+    };
+    return;
+  }
+  fetch('/api/pro/info').then(function(r){return r.json()}).then(function(info){
+    var rows='<table class="cmp-tbl"><tr><th>权益</th><th>免费体验版</th><th>专业版</th></tr>'+
+      '<tr><td>40 个学考考点闯关与解析</td><td>✓ 全部开放</td><td>✓ 全部开放</td></tr>'+
+      '<tr><td>图表专项（39 个原理主题）</td><td>✓ 全部开放</td><td>✓ 全部开放</td></tr>'+
+      '<tr><td>间隔复习与掌握度统计</td><td>✓ 当次可体验</td><td>✓ 跨天连续追踪</td></tr>'+
+      '<tr><td><b>进度保存</b></td><td style="color:#b45309"><b>不保存</b>（刷新即清零）</td><td style="color:#16a34a"><b>云端长期保存</b></td></tr>'+
+      '<tr><td><b>换手机 / 换电脑</b></td><td>✗ 不支持</td><td>✓ 输激活码即可找回</td></tr>'+
+      '<tr><td><b>费用</b></td><td>¥0</td><td><b>'+esc(info.price||'29 元 / 180 天')+'</b></td></tr></table>';
+    var contact=info.contact?'<p style="margin:4px 0;font-size:13.5px">微信号：<b>'+esc(info.contact)+'</b></p>':'';
+    body.innerHTML=rows+'<div class="pay-grid2">'+
+      '<div><div class="qr-box"><img src="'+esc(info.payQr||'/pay/pay_qr.png')+'" alt="微信收款码" onerror="this.style.display=\'none\';document.getElementById(\'xkPayMiss\').style.display=\'block\'"><div id="xkPayMiss" style="display:none;padding:24px 4px;font-size:12px;color:#888">收款码待上传<br>请放 public/pay/pay_qr.png</div></div>'+contact+
+      '<p class="sub">① 微信扫码支付 '+esc(info.price||'')+'<br>② 联系老师发送付款截图，领取激活码<br>③ 在右侧输入激活码开通</p></div>'+
+      '<div><label style="font-size:13px;font-weight:600">专业版激活码（开通 / 找回通用）</label>'+
+      '<input id="xkCode" placeholder="XK-XXXX-XXXX" style="width:100%;padding:10px 12px;border:1px solid var(--x-line2);border-radius:9px;margin:6px 0 10px;text-transform:uppercase;font-size:15px;box-sizing:border-box">'+
+      '<div id="xkCodeErr" style="color:#c0392b;font-size:12.5px;min-height:20px"></div>'+
+      '<button class="btn" id="xkRedeem" style="width:100%">开通 / 找回专业版</button>'+
+      '<p class="sub" style="margin-top:10px">首次输入：开通新档案，<b>本次做题进度会自动带入云端</b>。<br>再次输入：直接找回该码对应的云端进度。</p></div></div>';
+    $('#xkRedeem').onclick=function(){
+      var code=$('#xkCode').value.trim().toUpperCase();
+      if(!code){$('#xkCodeErr').textContent='请输入激活码';return}
+      $('#xkRedeem').disabled=true;$('#xkCodeErr').textContent='';
+      fetch('/api/pro/login',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({code:code,guestSid:ID&&ID.guest?ID.sid:'',guestTk:ID&&ID.guest?ID.tk:''})})
+        .then(function(r){return r.json()}).then(function(r){
+          $('#xkRedeem').disabled=false;
+          if(!r||!r.ok){$('#xkCodeErr').textContent=(r&&r.err)||'激活失败';return}
+          ID={sid:r.sid,name:r.name,cls:r.cls,tk:r.tk,pro:true,planUntil:r.planUntil};
+          try{localStorage.setItem('XK_IDENTITY',JSON.stringify(ID))}catch(e){}
+          closeProModal();toast(r.message||'已开通专业版');STATE=null;loadData();
+        }).catch(function(e){$('#xkRedeem').disabled=false;$('#xkCodeErr').textContent='网络异常：'+e.message});
+    };
+  });
+}
 function boot(){
   try{ID=JSON.parse(localStorage.getItem('XK_IDENTITY')||'null')}catch(e){ID=null}
+  if(ID&&(!ID.pro||!ID.sid||!ID.tk)){try{localStorage.removeItem('XK_IDENTITY')}catch(e){}ID=null}
+  var bp=$('#btnPro');
+  if(bp)bp.onclick=function(e){e.preventDefault();openProModal()};
+  var pc=$('#proClose');
+  if(pc)pc.onclick=closeProModal;
+  $('#proModal').addEventListener('click',function(e){if(e.target.id==='proModal')closeProModal()});
   var lo=$('#logout');
   if(lo)lo.onclick=function(e){
     e.preventDefault();
     try{localStorage.removeItem('XK_IDENTITY')}catch(_){}
+    if(ID&&ID.guest&&window.__XK_DEMO){startGuest();toast('已重新开始，本次体验进度清零');return}
+    if(ID&&ID.pro&&window.__XK_DEMO){ID=null;startGuest();toast('已退出专业版，云端进度已保留');return}
     ID=null; renderLogin('已退出登录');
   };
   if(!ID||!ID.sid||!ID.tk){
-    /* 在线演示模式：自动用示例账号登录，点开即用（源码默认关闭，需 DEMO_MODE=1 启动） */
     fetch('/api/health').then(function(r){return r.json()}).then(function(h){
-      if(h&&h.demo&&h.demoAccount){
-        fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({sid:h.demoAccount.sid,name:h.demoAccount.name})})
-          .then(function(r){return r.json()}).then(function(r){
-            if(r&&r.ok){
-              ID={sid:r.sid,name:r.name,cls:r.cls,tk:r.tk};
-              try{localStorage.setItem('XK_IDENTITY',JSON.stringify(ID))}catch(e){}
-              loadData();
-            } else renderLogin();
-          }).catch(function(){renderLogin()});
+      if(h&&h.demo){
+        window.__XK_DEMO=true;
+        startGuest();
       } else renderLogin();
     }).catch(function(){renderLogin()});
     return;
   }
+  window.__XK_DEMO=String(ID.sid).indexOf('p_')===0;
   loadData();
 }
 boot();

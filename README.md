@@ -6,7 +6,7 @@
 [![Node](https://img.shields.io/badge/node-%E2%89%A520-3c873a)](https://nodejs.org/)
 [![deps](https://img.shields.io/badge/dependencies-0-brightgreen)](#)
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
-[![tests](https://img.shields.io/badge/tests-28%20passed-success)](#测试)
+[![tests](https://img.shields.io/badge/tests-41%20passed-success)](#测试)
 
 一个**零第三方依赖**的 Node.js 小应用：学生用学号 + 姓名登录 → 按考点地图逐点闯关 → 同一考点连续答对即点亮「已过」→ 按 1/3/7/14/30 天间隔自动安排回炉；另配「图表专项 · 看原理 · 抓重点」原理讲解与教师只读概览 / 导出。
 
@@ -16,7 +16,7 @@
 
 > **无需安装，点开即玩**：[打开在线演示](https://wbapp-itdltwqlgnini9pu4rs8qw.app.workbuddy.cc/?sharecode=NPZD2FTPOM)
 >
-> **免登录，点开即用**：演示版自动以虚拟示例身份（如 `20260101` / `张三`）进入，**不含任何真实学生信息**；在线练习的数据保存在演示环境中，与正式部署互不影响。
+> **免登录，点开即用**：在线演示以独立访客身份进入，**不含任何真实学生信息**。全部 40 个考点闯关与图表专项免费开放；**访客进度不保存**（只留在当次内存中，刷新或关闭页面即清零，绝不写入数据库）。需要跨天积累过关进度时，在右上角「专业版」凭激活码开通云端存档。
 >
 > 自己部署时默认仍是「学号 + 姓名」名单制登录；仅在线演示以 `DEMO_MODE=1 node server.js` 启动才开启免登录。
 
@@ -167,6 +167,25 @@ need = 必考核心(core) / 常考基础(base) → 2 ；一般了解(known) → 
 
 ```bash
 node scripts/verify_xuekao_center.js     # 28 项：健康检查 / 登录鉴权 / 地图剥离答案 / 判分与达标 / 图表原理讲解 / 教师接口
+node scripts/verify_pro_mode.js          # 13 项：访客不写入 SQLite / 专业版云端落盘 / 重启保留与清零 / 激活码跨设备找回
+
+## 免费体验与专业版（在线演示 `DEMO_MODE=1`）
+
+在线演示版采用「**所有功能免费体验，云端保存进度需专业版**」模式：
+
+- **免费体验**：访客点击链接直接进入，无需学号；每个访客拥有独立临时身份（`g_` 前缀），做题进度只存在服务端当次内存里，落盘与 SQLite 写入时会自动过滤所有 `g_` 键；前端访客身份只放页面内存变量，**刷新或关闭页面即重新申请身份，进度清零**。
+- **专业版**：解锁的不是题目而是**云端长期保存进度 + 跨设备同步**。在专业版页输入激活码：
+  - 首次输入：创建独立专业档案（`p_` 前缀，进度正常写入 SQLite 与 `data/pro_store.json`），并把当前访客内存中的复习进度迁移进去。
+  - 之后再次输入（任何设备）：直接登录同一专业档案并找回全部进度（激活码即钥匙）。
+- **收款与发码（人工模式）**：把微信收款码图片放到 `public/pay/pay_qr.png`，价格和微信号用环境变量 `PRO_PRICE`（默认 `29 元 / 180 天`）和 `PRO_CONTACT` 配置。服务端配置环境变量 `ADMIN_KEY` 后，可用通用脚本在线生成/查询/备份激活码（无需重新部署）：
+  ```bash
+  export BASE_URL="https://你的链接/?sharecode=XXXX" ADMIN_KEY="管理密钥"
+  node scripts/online_codes.js generate 180 10   # 前缀 XK- 的 180 天码
+  node scripts/online_codes.js list
+  node scripts/online_codes.js backup            # 定期导出线上专业版数据备份到电脑
+  ```
+  > 在线托管沙盒重建时本地文件有重置风险，请定期执行 `backup` 留存到本地电脑（必要时用 `restore 备份文件` 恢复）。
+- **自部署课堂模式（默认）**：不带 `DEMO_MODE` 时保持原「学号 + 姓名」名单登录，行为完全不变。
 ```
 
 测试使用独立端口 + 临时数据目录 + 临时名单，**不会触碰 `data/` 正式数据**。

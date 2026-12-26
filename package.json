@@ -8,7 +8,7 @@
   "keywords": ["geography", "education", "xuekao", "spaced-repetition", "nodejs"],
   "scripts": {
     "start": "node server.js",
-    "test": "node scripts/verify_xuekao_center.js"
+    "test": "node scripts/verify_xuekao_center.js && node scripts/verify_pro_mode.js"
   },
   "engines": {
     "node": ">=20"
