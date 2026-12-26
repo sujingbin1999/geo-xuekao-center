@@ -136,17 +136,25 @@ async function waitUp(port, child) {
     const c3 = await req(port, 'POST', '/api/kp/check', { sid, tk, lesson: core.r, qid: cq.id, kp: core.k, picked: [0, 1, 2, 3, 4] });
     T('4g 答错后连续计数归零（间隔回到 1 天、reps=0）', c3.json.next.reps === 0 && c3.json.next.interval === 1 && c3.json.correct === false);
 
-    console.log('\n▶ 5. 图表专项 · 读图三步');
+    console.log('\n▶ 5. 图表专项 · 看原理 · 抓重点（简练版）');
     const figs = await req(port, 'GET', '/api/figures?confidence=high');
-    T('5a /api/figures 返回 95 张带图注图表', figs.json && figs.json.ok === true && figs.json.total === 95 && figs.json.items.length === 95);
-    const f0 = figs.json.items[0];
-    const steps = await req(port, 'GET', '/api/figure/steps?src=' + encodeURIComponent(f0.src));
-    T('5b 读图三步提示齐全（3 步）', steps.json && steps.json.ok === true && steps.json.steps.length === 3 && steps.json.figure.cap === f0.cap);
+    T('5a /api/figures 返回 95 张图表且均带原理与重点', figs.json && figs.json.ok === true && figs.json.total === 95
+      && figs.json.items.length === 95 && figs.json.items.every((f) => f.title && f.principle && f.keys && f.keys.length >= 2));
+    const metaBad = /湘教版|必修一|W—E|W-E|教材|自绘|航拍|照片|图\s*[12]/;
+    T('5a2 下发的原理与重点不含出处/图名/方向等元信息', figs.json && figs.json.items.every((f) =>
+      !metaBad.test(f.title) && !metaBad.test(f.principle) && f.keys.every((k) => !metaBad.test(k))));
+    const f0 = figs.json.items.find((f) => f.title.indexOf('阶地') >= 0) || figs.json.items[0];
+    const guide = await req(port, 'GET', '/api/figure/guide?src=' + encodeURIComponent(f0.src));
+    T('5b 图表讲解返回原理与形成过程 + 2~3 个重点', guide.json && guide.json.ok === true
+      && guide.json.figure.title === f0.title && guide.json.figure.principle && guide.json.figure.keys.length >= 2
+      && !metaBad.test(guide.json.figure.principle));
     const imgOk = await req(port, 'GET', f0.src);
     T('5c 图表图片文件可访问（200）', imgOk.status === 200 && imgOk.text.length > 100);
-    const chk = await req(port, 'POST', '/api/figure/check', { sid, tk, src: f0.src, step: 1, text: f0.cap });
-    T('5d 用图注原文作答第 1 步 → 得分≥60，返回参考答案与覆盖要点', chk.json && chk.json.ok === true && chk.json.score >= 60 && chk.json.answer && chk.json.hitKeys && chk.json.hitKeys.length > 0, `score=${chk.json && chk.json.score} coverage=${chk.json && chk.json.coverage}`);
-    const chkShort = await req(port, 'POST', '/api/figure/check', { sid, tk, src: f0.src, step: 2, text: '嗯' });
+    const chk = await req(port, 'POST', '/api/figure/check', { sid, tk, src: f0.src, text: f0.keys.join('，') });
+    T('5d 按重点作答 → 全部命中（mastered=true），只比对地理重点不出现出处', chk.json && chk.json.ok === true
+      && chk.json.mastered === true && chk.json.hitKeys.length === f0.keys.length && chk.json.missKeys.length === 0
+      && !JSON.stringify(chk.json).match(/湘教版|必修一|W—E/));
+    const chkShort = await req(port, 'POST', '/api/figure/check', { sid, tk, src: f0.src, text: '嗯' });
     T('5e 少于 4 字被拒（400）', chkShort.status === 400 && chkShort.json.ok === false);
 
     console.log('\n▶ 6. 教师端只读接口');

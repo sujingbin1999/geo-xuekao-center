@@ -186,6 +186,16 @@ const FIGURE_INDEX = (() => {
   catch (e) { return { labels: {}, items: [] }; }
 })();
 const FIGURE_BY_SRC = new Map((FIGURE_INDEX.items || []).map((f) => [f.src, f]));
+/* 「原理与形成过程」讲解库：src → 主题（聚焦地理原理与重点，不含出处/图名/方向元信息） */
+const FIGURE_GUIDE = (() => {
+  try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'content', 'figure_guide.json'), 'utf8')); }
+  catch (e) { return { topics: [] }; }
+})();
+const GUIDE_BY_SRC = new Map();
+(FIGURE_GUIDE.topics || []).forEach((t) => {
+  (t.srcs || []).forEach((src) => GUIDE_BY_SRC.set(src, t));
+});
+function guideTopic(src) { return GUIDE_BY_SRC.get(String(src || '')) || null; }
 
 /* 考点索引：k → { point, chapter }；题目索引：kp|qid → { q, k, level, r }
    ⚠ 源题 id 在不同考点间会重复（如 l1_1 在 5 个考点各有一道不同的题），
@@ -276,36 +286,12 @@ function stateOfStudent(sid) {
   return state;
 }
 
-/* ═══════════════ 读图三步判分（与主项目 scoreOpenAnswer 同口径的轻量版） ═══════════════ */
-function scoreOpenAnswer(q, text) {
-  const flat = (s) => String(s || '').replace(/[\s　，。、；：,.!?！？「」“”"'()（）]/g, '');
-  const ans = flat(text);
-  const keys = (q.keys || []).map(flat).filter(Boolean);
-  const hit = keys.filter((k) => ans.indexOf(k) >= 0);
-  const miss = keys.filter((k) => hit.indexOf(k) < 0);
-  const ref = flat(q.ref);
-  const grams = new Set();
-  for (let i = 0; i < ref.length - 1; i++) grams.add(ref.slice(i, i + 2));
-  let hitG = 0;
-  grams.forEach((g) => { if (ans.indexOf(g) >= 0) hitG++; });
-  const keyRate = keys.length ? hit.length / keys.length : 0;
-  const coverage = grams.size ? hitG / grams.size : 0;
-  const hasNumber = /\d+(\.\d+)?\s*(℃|°|米|m|千米|km|毫米|mm|%|百分比|年|月|日|时)/.test(String(text || ''));
-  const evidence = Math.min(1, coverage * 0.8 + (hasNumber ? 0.2 : 0));
-  const sufficiency = Math.min(1, ans.length / 60);
-  const score = Math.max(0, Math.round(100 * (0.5 * keyRate + 0.35 * evidence + 0.15 * sufficiency)));
-  return {
-    score, keyRate: Math.round(keyRate * 100), coverage: Math.round(coverage * 100),
-    hitKeys: hit.slice(0, 4), missKeys: miss.slice(0, 4), hasNumber,
-  };
-}
-function figureSteps() {
-  const prompts = [
-    '① 读图例：这张图标了哪些要素？写出你能直接看到的关键信息。',
-    '② 找规律：图中的数值或空间分布有什么变化趋势？',
-    '③ 得结论：由这些规律可以推出什么地理结论？',
-  ];
-  return prompts.map((p, i) => ({ step: i + 1, prompt: p }));
+/* 图表专项简化：只讲地理原理与形成过程 + 抓重点，不做机械的图注切分与百分比打分 */
+function figureGuidePublic(src) {
+  const f = FIGURE_BY_SRC.get(String(src || ''));
+  const t = guideTopic(src);
+  if (!f || !t) return null;
+  return { src: f.src, title: t.title, chapter: t.chapter, principle: t.principle, keys: t.keys };
 }
 
 /* ═══════════════ HTTP 工具 ═══════════════ */
@@ -432,44 +418,56 @@ const server = http.createServer(async (req, res) => {
     });
   }
 
-  /* ── 图表专项 ── */
+  /* ── 图表专项：按主题讲原理 · 抓重点（简练版） ── */
   if (p === '/api/figures' && req.method === 'GET') {
     const type = String(url.searchParams.get('type') || '').trim();
     const conf = String(url.searchParams.get('confidence') || '').trim();
     const items = (FIGURE_INDEX.items || []).filter((f) => f.cap && String(f.cap).trim() && (!type || f.type === type) && (!conf || f.confidence === conf));
-    return sendJson(res, 200, { ok: true, labels: FIGURE_INDEX.labels || {}, total: items.length, items: items.slice(0, 200) });
+    /* 下发简练主题信息（原理与重点），绝不把图注出处/方向当要点 */
+    const list = items.map((f) => {
+      const t = guideTopic(f.src);
+      return {
+        src: f.src, type: f.type, label: f.label, confidence: f.confidence,
+        title: t ? t.title : '', chapter: t ? t.chapter : '', principle: t ? t.principle : '', keys: t ? t.keys : [],
+      };
+    });
+    return sendJson(res, 200, { ok: true, labels: FIGURE_INDEX.labels || {}, topics: FIGURE_GUIDE.topics || [], total: list.length, items: list.slice(0, 200) });
   }
-  if (p === '/api/figure/steps' && req.method === 'GET') {
-    const f = FIGURE_BY_SRC.get(String(url.searchParams.get('src') || ''));
-    if (!f) return sendJson(res, 404, { ok: false, err: '图片不存在' });
-    return sendJson(res, 200, { ok: true, figure: f, steps: figureSteps() });
+  if ((p === '/api/figure/guide' || p === '/api/figure/steps') && req.method === 'GET') {
+    const g = figureGuidePublic(url.searchParams.get('src'));
+    if (!g) return sendJson(res, 404, { ok: false, err: '图片不存在' });
+    return sendJson(res, 200, { ok: true, figure: g });
   }
   if (p === '/api/figure/check' && req.method === 'POST') {
     const d = await readBody(req);
     const sid = norm(d.sid), tk = d.tk || '';
     if (!verifyToken(sid, tk)) return sendJson(res, 401, { ok: false, err: '登录已失效，请重新登录' });
-    const f = FIGURE_BY_SRC.get(String(d.src || ''));
-    if (!f) return sendJson(res, 404, { ok: false, err: '图片不存在' });
-    const step = Math.max(1, Math.min(3, Number(d.step) || 1));
+    const g = figureGuidePublic(d.src);
+    if (!g) return sendJson(res, 404, { ok: false, err: '图片不存在' });
     const text = String(d.text || '').trim().slice(0, 600);
     if (text.length < 4) return sendJson(res, 400, { ok: false, err: '请至少写 4 个字' });
-    const cap = String(f.cap || f.name);
-    /* 评分要点来自图注：按标点切分后取本步对应的 3 个要点；图注太短时用本步通用要点兜底 */
-    const real = cap.split(/[（()），,；;、\s]+/).filter((s) => s.length >= 2);
-    const fallback = [['图例', '要素', '注记'], ['空间分布', '变化趋势', '极值'], ['成因', '原理', '结论']];
-    let own = real.slice((step - 1) * 3, step * 3);
-    if (!own.length) own = fallback[step - 1];
-    const r = scoreOpenAnswer({ keys: own, ref: cap }, text);
-    const tips = [
-      '先说清图名、图例、坐标或注记，不要急着下结论。',
-      '用「从…到…」「哪里高哪里低」「疏密如何」描述规律。',
-      '把规律和地理原理连起来，回答「为什么」和「意味着什么」。',
-    ];
-    return sendJson(res, 200, Object.assign({
-      ok: true, step,
-      answer: own.join('；') + (cap ? '（整图图注：' + cap + '）' : ''),
-      ref: cap, tip: tips[step - 1],
-    }, r));
+    /* 只比对真正的地理重点（keys），不出现出处、图名、方向等元信息；
+       允许「河流下切」这类常见简写命中「下切侵蚀」（连续子串≥2字且达关键词一半） */
+    const flat = (s) => String(s || '').replace(/[\s　，。、；：,.!?！？「」“”"'()（）]/g, '').toLowerCase();
+    const ans = flat(text);
+    const keyHit = (k) => {
+      const t = flat(k);
+      if (!t) return false;
+      if (ans.indexOf(t) >= 0) return true;
+      const minLen = Math.max(2, Math.ceil(t.length / 2));
+      for (let i = 0; i < t.length; i++) {
+        for (let len = t.length - 1; len >= minLen; len--) {
+          if (i + len <= t.length && ans.indexOf(t.slice(i, i + len)) >= 0) return true;
+        }
+      }
+      return false;
+    };
+    const hitKeys = g.keys.filter(keyHit);
+    const missKeys = g.keys.filter((k) => hitKeys.indexOf(k) < 0);
+    return sendJson(res, 200, {
+      ok: true, title: g.title, principle: g.principle, keys: g.keys,
+      hitKeys, missKeys, mastered: missKeys.length === 0,
+    });
   }
 
   /* ── 教师端：班级概览（只读） ── */

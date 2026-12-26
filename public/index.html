@@ -120,21 +120,26 @@ header.top a.back{background:rgba(255,255,255,.14);border:1px solid rgba(255,255
 .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#2F3338;color:#fff;padding:10px 20px;border-radius:10px;
   font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.2)}
 .toast.on{opacity:1}
-/* 图表专项 · 读图三步 */
-.figgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px;margin-top:12px}
-.figcard{border:1px solid var(--x-line);border-radius:11px;overflow:hidden;background:var(--x-surface);cursor:pointer;transition:.15s}
+/* 图表专项 · 看原理 · 抓重点（简练版） */
+.figgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:11px;margin-top:14px}
+.figcard{border:1px solid var(--x-line);border-radius:12px;overflow:hidden;background:var(--x-surface);cursor:pointer;transition:.15s}
 .figcard:hover{transform:translateY(-2px);border-color:var(--x-brand2);box-shadow:var(--x-sh)}
-.figcard img{display:block;width:100%;height:88px;object-fit:cover;background:var(--x-surface2)}
-.figcard span{display:block;padding:6px 8px;font-size:12px;color:var(--x-ink2);line-height:1.4;height:44px;overflow:hidden}
-.figlayout{display:grid;grid-template-columns:minmax(250px,40%) 1fr;gap:18px;align-items:start}
+.figcard img{display:block;width:100%;height:92px;object-fit:cover;background:var(--x-surface2)}
+.figcard .ft{padding:8px 10px}
+.figcard .ft b{display:block;font-size:13px;color:var(--x-ink);line-height:1.45}
+.figcard .ft small{display:block;margin-top:3px;font-size:11px;color:var(--x-ink3)}
+.figlayout{display:grid;grid-template-columns:minmax(250px,42%) 1fr;gap:20px;align-items:start}
 .figlayout > .figpic img{width:100%;border-radius:11px;border:1px solid var(--x-line);background:#fff}
-.figcap{margin-top:8px;font-size:12.5px;color:var(--x-ink2);line-height:1.6}
-.stepbox{border:1px solid var(--x-line);border-radius:12px;padding:12px 14px;margin-bottom:12px;background:var(--x-surface2)}
-.stepbox .q{font-weight:600;font-size:14px;margin-bottom:6px}
-.stepbox textarea{width:100%;border:1px solid var(--x-line2);border-radius:9px;padding:9px 11px;font-family:inherit;font-size:13.5px;
+.figcap{margin-top:8px;font-size:12px;color:var(--x-ink3);line-height:1.6}
+.principle{font-size:14.5px;line-height:1.95;color:var(--x-ink);background:var(--x-surface2);border:1px solid var(--x-line);border-radius:12px;padding:16px 18px;margin:12px 0}
+.keylist{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.keychip{padding:6px 13px;border-radius:999px;font-size:13px;font-weight:600;background:var(--x-brandbg);color:var(--x-brand);border:1px solid var(--x-line2)}
+.keychip.hit{background:var(--x-okbg);color:var(--x-ok);border-color:var(--x-ok)}
+.selftest{margin-top:14px;border-top:1px dashed var(--x-line);padding-top:14px}
+.selftest textarea{width:100%;border:1px solid var(--x-line2);border-radius:9px;padding:10px 12px;font-family:inherit;font-size:13.5px;
   line-height:1.6;color:var(--x-ink);background:var(--x-surface);resize:vertical}
-.stepbox textarea:focus{outline:none;border-color:var(--x-brand2)}
-.ansbox{margin-top:7px;padding:8px 11px;border-left:3px solid var(--x-ok);border-radius:8px;background:var(--x-okbg);font-size:13px;line-height:1.7}
+.selftest textarea:focus{outline:none;border-color:var(--x-brand2)}
+.ansbox{margin-top:9px;padding:8px 11px;border-left:3px solid var(--x-ok);border-radius:8px;background:var(--x-okbg);font-size:13px;line-height:1.7}
 .qfig{display:block;max-width:100%;margin:0 0 12px;border:1px solid var(--x-line);border-radius:10px;background:#fff}
 .qcap{font-size:12px;color:var(--x-ink3);margin:-4px 0 12px}
 @media(max-width:640px){
@@ -199,9 +204,9 @@ function renderHome(){
       '<div class="kpi"><b>'+pct+'%</b><span>总体过关率</span></div>'+
     '</div><div class="bar"><i style="width:'+pct+'%"></i></div></div>';
 
-  h+='<div class="card"><div class="stage-head"><span class="stage-tag">图表专项 · 读图三步</span>'+
-    '<span class="muted">先读图例 → 再找规律 → 后下结论，每步点击检查即时显示正确答案</span></div>'+
-    '<p class="sub">从带图注的真实图表入手，填完一步检查一步，机器初判后给出参考答案与未覆盖要点。</p>'+
+  h+='<div class="card"><div class="stage-head"><span class="stage-tag">图表专项 · 看原理 · 抓重点</span>'+
+    '<span class="muted">一张图讲清一个地理原理与形成过程，只抓 2~3 个重点</span></div>'+
+    '<p class="sub">按主题精选真实图表，直接读懂原理与形成过程，抓住关键要点，不必机械填三步。</p>'+
     '<div class="btnrow"><button class="btn acc" id="openFig">进入图表专项 →</button></div></div>';
 
   h+='<div class="card"><div class="stage-head"><button class="btn" id="startToday">领取今日任务 →</button>'+
@@ -375,76 +380,77 @@ function nextPoint(){
   else{renderHome();toast('本轮任务完成！')}
 }
 
-/* ═══════════ 图表专项 · 读图三步（随时可进，即时反馈） ═══════════ */
+/* ═══════════ 图表专项 · 看原理 · 抓重点（简练版） ═══════════ */
 function figureImgs(f){
   if(!f)return [];
   return Array.isArray(f.img)?f.img:(f.img?[f.img]:[]);
 }
 function renderFigureHome(){
   VIEW='figure';
-  view().innerHTML='<div class="card"><div class="stage-head"><span class="stage-tag">图表专项 · 读图三步</span>'+
+  view().innerHTML='<div class="card"><div class="stage-head"><span class="stage-tag">图表专项 · 看原理 · 抓重点</span>'+
     '<button class="btn ghost sm" id="figHome">← 返回考点地图</button></div>'+
-    '<h2>选一张图，开始三步判读</h2><p class="sub">只展示带真实图注的图表。每步填入内容后点「检查第 N 步」，立即显示正确答案与未覆盖要点。</p>'+
+    '<h2>看一张图，掌握一个地理原理</h2><p class="sub">按主题精选真实图表，每图讲清原理与形成过程，只抓 2~3 个重点，不机械填三步。</p>'+
     '<div id="figList"><div class="empty">加载中…</div></div></div>';
   $('#figHome').onclick=renderHome;
   api('/api/figures?confidence=high').then(function(r){
-    var items=(r&&r.items||[]).filter(function(f){return f.cap&&String(f.cap).trim()});
-    if(!items.length){$('#figList').innerHTML='<div class="empty">暂无带图注的图表</div>';return}
-    var h='<div class="muted">共 '+items.length+' 张带图注图表（显示前 60 张）</div><div class="figgrid">';
-    items.slice(0,60).forEach(function(f,i){
-      h+='<div class="figcard" data-i="'+i+'"><img src="'+esc(f.src)+'" alt="'+esc(f.cap)+'" loading="lazy">'+
-        '<span>'+esc((f.cap||'').slice(0,46))+'</span></div>';
+    var items=(r&&r.items||[]).filter(function(f){return f.title&&f.principle});
+    if(!items.length){$('#figList').innerHTML='<div class="empty">暂无图表讲解</div>';return}
+    /* 同一主题只展示一张代表图，避免 95 张混杂 */
+    var seen={}, reps=[];
+    items.forEach(function(f){if(!seen[f.title]){seen[f.title]=1;reps.push(f)}});
+    var h='<div class="muted">共 '+reps.length+' 个原理主题（覆盖 '+items.length+' 张图表）</div><div class="figgrid">';
+    reps.forEach(function(f,i){
+      h+='<div class="figcard" data-i="'+i+'"><img src="'+esc(f.src)+'" alt="'+esc(f.title)+'" loading="lazy">'+
+        '<div class="ft"><b>'+esc(f.title)+'</b><small>'+esc(f.chapter)+'</small></div></div>';
     });
     h+='</div>';
     $('#figList').innerHTML=h;
     Array.prototype.forEach.call(document.querySelectorAll('.figcard'),function(el){
-      el.onclick=function(){openFigureTask(items[Number(el.dataset.i)])};
+      el.onclick=function(){openFigureTask(reps[Number(el.dataset.i)])};
     });
   }).catch(function(e){$('#figList').innerHTML='<div class="empty">加载失败：'+esc(e.message)+'</div>'});
 }
 function openFigureTask(f){
   VIEW='figureStep';
-  view().innerHTML='<div class="card"><div class="stage-head"><span class="stage-tag">图表专项 · 读图三步</span>'+
-    '<button class="btn ghost sm" id="figBack">← 返回图表库</button></div><div class="empty">加载判读步骤…</div></div>';
+  view().innerHTML='<div class="card"><div class="stage-head"><span class="stage-tag">图表专项 · 看原理 · 抓重点</span>'+
+    '<button class="btn ghost sm" id="figBack">← 返回图表库</button></div><div class="empty">加载原理讲解…</div></div>';
   $('#figBack').onclick=renderFigureHome;
-  api('/api/figure/steps?src='+encodeURIComponent(f.src)).then(function(r){
+  api('/api/figure/guide?src='+encodeURIComponent(f.src)).then(function(r){
     if(!r||!r.ok){view().innerHTML='<div class="card"><div class="empty">'+esc((r&&r.err)||'加载失败')+'</div></div>';return}
-    var h='<div class="card"><div class="stage-head"><span class="stage-tag">图表专项 · 读图三步</span>'+
+    var g=r.figure;
+    var h='<div class="card"><div class="stage-head"><span class="stage-tag">'+esc(g.chapter)+'</span>'+
       '<button class="btn ghost sm" id="figBack2">← 返回图表库</button></div>'+
-      '<h2>'+esc(f.label||'图表判读')+'</h2>'+
-      '<div class="figlayout"><div class="figpic"><img src="'+esc(f.src)+'" alt="'+esc(f.cap||'')+'">'+
-      '<div class="figcap"><b>图注：</b>'+esc(f.cap||'（无图注，按三步法自行判读）')+'</div></div><div>';
-    (r.steps||[]).forEach(function(s,i){
-      h+='<div class="stepbox"><div class="q">第 '+(i+1)+' 步 · '+esc(s.prompt)+'</div>'+
-        '<textarea id="figStep'+i+'" rows="2" placeholder="写下你的判读，至少 4 个字…"></textarea>'+
-        '<div class="btnrow" style="margin-top:6px"><button class="btn sm" data-step="'+i+'">检查第 '+(i+1)+' 步</button></div>'+
-        '<div id="figFb'+i+'" class="fb hide"></div></div>';
-    });
-    h+='</div></div></div>';
+      '<h2>'+esc(g.title)+'</h2>'+
+      '<div class="figlayout"><div class="figpic"><img src="'+esc(g.src)+'" alt="'+esc(g.title)+'">'+
+      '<div class="figcap">图示辅助理解，重点在下方原理与形成过程。</div></div><div>'+
+      '<div style="font-weight:700;font-size:14px;color:var(--x-brand)">原理与形成过程</div>'+
+      '<div class="principle">'+esc(g.principle)+'</div>'+
+      '<div style="font-weight:700;font-size:14px;color:var(--x-brand)">抓住这几点</div>'+
+      '<div class="keylist" id="figKeys">'+(g.keys||[]).map(function(k){return '<span class="keychip">'+esc(k)+'</span>'}).join('')+'</div>'+
+      '<div class="selftest"><div class="muted">自测（选做）：用自己的话说说形成过程，点「对照重点」核对是否抓住要点。</div>'+
+      '<textarea id="figSelf" rows="3" style="margin-top:8px" placeholder="例如：地壳抬升使河流下切，原河漫滩高出洪水位形成阶地…"></textarea>'+
+      '<div class="btnrow" style="margin-top:8px"><button class="btn sm" id="figCheck">对照重点</button></div>'+
+      '<div id="figFb" class="fb hide"></div></div>'+
+      '</div></div></div>';
     view().innerHTML=h;
     $('#figBack2').onclick=renderFigureHome;
-    Array.prototype.forEach.call(document.querySelectorAll('button[data-step]'),function(b){
-      b.onclick=function(){checkFigureStep(f,Number(b.dataset.step),b)};
-    });
+    $('#figCheck').onclick=function(){
+      var text=$('#figSelf').value.trim(), fb=$('#figFb');
+      if(text.length<4){fb.className='fb bad';fb.textContent='请至少写 4 个字再对照';fb.classList.remove('hide');return}
+      post('/api/figure/check',{src:g.src,text:text}).then(function(r){
+        fb.classList.remove('hide');
+        if(!r||!r.ok){fb.className='fb bad';fb.textContent=(r&&r.err)||'对照失败';return}
+        fb.className='fb '+(r.mastered?'good':'');
+        var h='<b>'+(r.mastered?'几点都抓住了！':'再对照一下重点：')+'</b>';
+        if(r.hitKeys&&r.hitKeys.length)h+='<div class="why">已抓到：'+r.hitKeys.map(esc).join('、')+'</div>';
+        if(r.missKeys&&r.missKeys.length)h+='<div class="why">还需注意：'+r.missKeys.map(esc).join('、')+'</div>';
+        fb.innerHTML=h;
+        Array.prototype.forEach.call(document.querySelectorAll('#figKeys .keychip'),function(el){
+          el.classList.toggle('hit',(r.hitKeys||[]).indexOf(el.textContent)>=0);
+        });
+      }).catch(function(e){fb.className='fb bad';fb.textContent='对照失败：'+e.message;fb.classList.remove('hide')});
+    };
   }).catch(function(e){toast('加载失败：'+e.message)});
-}
-function checkFigureStep(f,i,btn){
-  var text=$('#figStep'+i).value.trim();
-  var fb=$('#figFb'+i);
-  if(text.length<4){fb.className='fb bad';fb.textContent='请至少写 4 个字再检查';fb.classList.remove('hide');return}
-  btn.disabled=true;btn.textContent='检查中…';
-  post('/api/figure/check',{src:f.src,step:i+1,text:text}).then(function(r){
-    btn.disabled=false;btn.textContent='检查第 '+(i+1)+' 步';
-    fb.classList.remove('hide');
-    if(!r||!r.ok){fb.className='fb bad';fb.textContent=(r&&r.err)||'检查失败';return}
-    fb.className='fb '+(r.score>=60?'good':'bad');
-    var h='<b>本步 '+r.score+' 分 · 要点覆盖 '+r.coverage+'%</b>'+
-      '<div class="ansbox"><b>正确答案（参考答案）：</b>'+esc(r.answer||r.ref||'')+'</div>';
-    if(r.hitKeys&&r.hitKeys.length)h+='<div class="why">已抓到：'+r.hitKeys.map(esc).join('、')+'</div>';
-    if(r.missKeys&&r.missKeys.length)h+='<div class="why">未覆盖：'+r.missKeys.map(esc).join('、')+'</div>';
-    h+='<div class="why">提示：'+esc(r.tip||'')+'</div>';
-    fb.innerHTML=h;
-  }).catch(function(e){btn.disabled=false;btn.textContent='检查第 '+(i+1)+' 步';fb.className='fb bad';fb.textContent='检查失败：'+e.message;fb.classList.remove('hide')});
 }
 
 /* ═══════════ 登录与启动 ═══════════ */

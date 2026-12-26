@@ -51,13 +51,13 @@
   "total": 95,
   "items": [
     { "src": "/figs/ch1/xxx.png", "name": "xxx.png", "type": "chart", "label": "统计图",
-      "cap": "图注文字（真实图注，评分要点来源）", "dir": "figs/ch1", "confidence": "high" }
+      "cap": "图注文字（真实图注，仅作图片检索，不作评分要点）", "dir": "figs/ch1", "confidence": "high" }
   ]
 }
 ```
 
 - 本仓库只收录 `confidence=high` 且带非空 `cap` 的 95 张图；`public/figs/` 同时包含学考题图，共 103 个文件（8.2 MB）。
-- 读图三步的评分要点由图注按标点切分而来，因此**图注质量直接决定评分质量**。
+- 图表专项的讲解与重点来自 `content/figure_guide.json`（39 个主题，覆盖全部 95 张图），由图注归类后人工编写「原理与形成过程」与 2~3 个地理重点；**不再把图注按标点切分当要点**，因此教材出处、图名、方向、图号等元信息不会出现在要点或未覆盖提示中。可用 `node scripts/build_figure_guide.js --check` 校验全覆盖。
 
 ## 3. 数据库 `data/xuekao.db`
 
