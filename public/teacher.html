@@ -100,10 +100,10 @@ function render(j){
   if(!list.length){
     pro.innerHTML='<tr><td class="muted">暂无专业版学员。学生用激活码登录并设置昵称后，会出现在这里。</td></tr>';
   }else{
-    var h='<tr><th>昵称</th><th>激活时间</th><th>有效期至</th><th>剩余</th><th>已掌握</th><th>学习中</th><th>作答</th><th>正确率</th><th>连续天数</th><th>最近活跃</th></tr>';
+    var h='<tr><th>昵称</th><th>激活时间</th><th>有效期</th><th>剩余</th><th>已掌握</th><th>学习中</th><th>作答</th><th>正确率</th><th>连续天数</th><th>最近活跃</th></tr>';
     list.forEach(function(x){
       var dl=daysLeft(x.planUntil);
-      h+='<tr><td><b>'+esc(x.name)+'</b></td><td>'+fmt(x.createdAt)+'</td><td>'+fmtD(x.planUntil)+'</td><td'+(dl!=null&&dl<15?' style="color:#b45309"':'')+'>'+(dl==null?'—':dl+' 天')+'</td><td>'+x.mastered+'</td><td>'+x.learning+'</td><td>'+x.attempts+'</td><td>'+(x.accuracy==null?'—':x.accuracy+'%')+'</td><td>'+(x.streak||0)+'</td><td>'+fmt(x.lastActive)+'</td></tr>';
+      h+='<tr><td><b>'+esc(x.name)+'</b></td><td>'+fmt(x.createdAt)+'</td><td>'+(x.planUntil?fmtD(x.planUntil):'永久')+'</td><td'+(dl!=null&&dl<15?' style="color:#b45309"':'')+'>'+(x.planUntil?(dl==null?'—':dl+' 天'):'永久')+'</td><td>'+x.mastered+'</td><td>'+x.learning+'</td><td>'+x.attempts+'</td><td>'+(x.accuracy==null?'—':x.accuracy+'%')+'</td><td>'+(x.streak||0)+'</td><td>'+fmt(x.lastActive)+'</td></tr>';
     });
     pro.innerHTML=h;
   }

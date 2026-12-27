@@ -127,6 +127,13 @@ function countMastered(st) {
     const trR = await fetch('http://127.0.0.1:' + port + '/teacher.html');
     const trHtml = await trR.text();
     T('2d1 教师后台页面 /teacher.html 可访问（含专业版学员学习记录面板）', trR.status === 200 && /教师后台/.test(trHtml) && /tPro/.test(trHtml) && /teacher\/summary/.test(trHtml));
+    const genP = await req(port, 'POST', '/api/admin/pro', { action: 'generate', days: 0, count: 1, _h: { 'x-admin-key': ADMIN } });
+    const codeP = genP.json.made[0];
+    const actP = (await req(port, 'POST', '/api/pro/login', { code: codeP })).json;
+    T('2d2 永久激活码（days=0）激活后 planUntil=0 且提示永久有效', genP.json.days === 0 && actP.ok && actP.planUntil === 0 && /永久/.test(actP.message || ''));
+    const recP = (await req(port, 'POST', '/api/pro/login', { code: codeP })).json;
+    T('2d3 永久激活码再次登录仍有效且同档案', recP.ok && recP.planUntil === 0 && recP.firstActivate === false && recP.sid === actP.sid);
+    T('2d4 默认价格文案为 99 元 / 永久使用', /99 元/.test(info.price || '') && /永久/.test(info.price || ''), info.price);
     /* 激活码接口防爆破：连续输错 20 次后触发限流 */
     let limited = false;
     for (let i = 0; i < 25; i++) {

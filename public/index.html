@@ -566,7 +566,7 @@ function renderProBanner(){
     b.innerHTML='<span><b>免费体验模式</b> · 40 个考点与图表专项全部免费开放，但进度不保存（刷新或关闭页面即清零）。开通专业版可长期保存到云端。</span><button class="btn sm acc" onclick="openProModal()">开通进度保存</button>';
   }else if(ID.pro){
     b.className='pro-banner pro';
-    b.innerHTML='<span><b>专业版</b>'+(ID.name?' · <b>'+esc(ID.name)+'</b>':'')+' · 过关进度已自动保存到云端'+(ID.planUntil?'（有效期至 '+new Date(ID.planUntil).toLocaleDateString('zh-CN')+'）':'')+'，换设备输入激活码即可找回。</span><button class="btn sm ghost" onclick="openProModal()">管理专业版 / 改昵称</button>';
+    b.innerHTML='<span><b>专业版</b>'+(ID.name?' · <b>'+esc(ID.name)+'</b>':'')+' · 过关进度已自动保存到云端'+(ID.planUntil?'（有效期至 '+new Date(ID.planUntil).toLocaleDateString('zh-CN')+'）':'（永久有效）')+'，换设备输入激活码即可找回。</span><button class="btn sm ghost" onclick="openProModal()">管理专业版 / 改昵称</button>';
   }else{
     b.style.display='none';
   }
@@ -602,8 +602,8 @@ function closeProModal(){$('#proModal').style.display='none'}
 function renderProModal(){
   var body=$('#proModalBody');
   if(ID&&ID.pro){
-    var until=ID.planUntil?new Date(ID.planUntil).toLocaleDateString('zh-CN'):'';
-    body.innerHTML='<p>当前已开通<b style="color:#16a34a">专业版</b>'+(until?'（有效期至 '+until+'）':'')+'，进度已自动云端保存。</p>'+
+    var until=ID.planUntil?'（有效期至 '+new Date(ID.planUntil).toLocaleDateString('zh-CN')+'）':'（永久有效）';
+    body.innerHTML='<p>当前已开通<b style="color:#16a34a">专业版</b>'+until+'，进度已自动云端保存。</p>'+
       '<div class="card" style="box-shadow:none"><h3>我的昵称</h3><p class="sub">当前昵称：<b id="xmCurNick">'+esc(ID.name||'')+'</b>。昵称用于老师后台的学习记录与学情分析，可随时修改。</p>'+
       '<div style="display:flex;gap:10px;flex-wrap:wrap"><input id="xmNickInput" maxlength="16" value="'+esc(ID.name||'')+'" style="padding:9px 12px;border-radius:9px;border:1px solid var(--x-line2);background:var(--x-surface);color:var(--x-ink);font-size:14px;flex:1 1 160px">'+
       '<button class="btn sm" id="xmNickSave">保存昵称</button></div><div class="muted" id="xmNickMsg" role="status" aria-live="polite" style="margin-top:6px;min-height:16px"></div></div>'+
@@ -636,7 +636,7 @@ function renderProModal(){
       '<tr><td>间隔复习与掌握度统计</td><td>✓ 当次可体验</td><td>✓ 跨天连续追踪</td></tr>'+
       '<tr><td><b>进度保存</b></td><td style="color:#b45309"><b>不保存</b>（刷新即清零）</td><td style="color:#16a34a"><b>云端长期保存</b></td></tr>'+
       '<tr><td><b>换手机 / 换电脑</b></td><td>✗ 不支持</td><td>✓ 输激活码即可找回</td></tr>'+
-      '<tr><td><b>费用</b></td><td>¥0</td><td><b>'+esc(info.price||'29 元 / 180 天')+'</b></td></tr></table>';
+      '<tr><td><b>费用</b></td><td>¥0</td><td><b>'+esc(info.price||'99 元 / 永久使用')+'</b></td></tr></table>';
     var contact=info.contact?'<p style="margin:4px 0;font-size:13.5px">微信号：<b>'+esc(info.contact)+'</b></p>':'';
     var contactQr='<div class="qr-box" style="margin-top:8px"><img src="'+esc(info.contactQr||'/pay/contact_qr.png')+'" alt="老师微信二维码" onerror="this.parentNode.style.display=\'none\'"><div style="font-size:12px;color:#888;margin-top:4px">扫码添加老师微信领激活码</div></div>';
     body.innerHTML=rows+'<div class="pay-grid2">'+

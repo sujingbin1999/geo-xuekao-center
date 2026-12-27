@@ -177,10 +177,10 @@ node scripts/verify_pro_mode.js          # 13 项：访客不写入 SQLite / 专
 - **专业版**：解锁的不是题目而是**云端长期保存进度 + 跨设备同步**。在专业版页输入激活码：
   - 首次输入：创建独立专业档案（`p_` 前缀，进度正常写入 SQLite 与 `data/pro_store.json`），并把当前访客内存中的复习进度迁移进去。
   - 之后再次输入（任何设备）：直接登录同一专业档案并找回全部进度（激活码即钥匙）。
-- **收款与发码（人工模式）**：把微信收款码图片放到 `public/pay/pay_qr.png`，价格和微信号用环境变量 `PRO_PRICE`（默认 `29 元 / 180 天`）和 `PRO_CONTACT` 配置。服务端配置环境变量 `ADMIN_KEY` 后，可用通用脚本在线生成/查询/备份激活码（无需重新部署）：
+- **收款与发码（人工模式）**：把微信收款码图片放到 `public/pay/pay_qr.png`，价格和微信号用环境变量 `PRO_PRICE`（默认 `99 元 / 永久使用`）和 `PRO_CONTACT` 配置。服务端配置环境变量 `ADMIN_KEY` 后，可用通用脚本在线生成/查询/备份激活码（无需重新部署）：
   ```bash
   export BASE_URL="https://你的链接/?sharecode=XXXX" ADMIN_KEY="管理密钥"
-  node scripts/online_codes.js generate 180 10   # 前缀 XK- 的 180 天码
+  node scripts/online_codes.js generate 0 10        # 前缀 XK- 的永久激活码（天数填 0 = 永久）
   node scripts/online_codes.js list
   node scripts/online_codes.js backup            # 定期导出线上专业版数据备份到电脑
   ```
