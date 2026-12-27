@@ -134,6 +134,69 @@ function countMastered(st) {
     const recP = (await req(port, 'POST', '/api/pro/login', { code: codeP })).json;
     T('2d3 永久激活码再次登录仍有效且同档案', recP.ok && recP.planUntil === 0 && recP.firstActivate === false && recP.sid === actP.sid);
     T('2d4 默认价格文案为 99 元 / 永久使用', /99 元/.test(info.price || '') && /永久/.test(info.price || ''), info.price);
+    /* ── 真题测试栏目验收 ── */
+    const years = (await req(port, 'GET', '/api/real/exam')).json;
+    const totalQ = (years.years || []).reduce((n, y) => n + y.questionCount, 0);
+    T('3a 近年真题列表含 2022—2025 共 4 套、107 题', years.ok === true && years.years.length === 4 && totalQ === 107, '题数=' + totalQ);
+    const ex22 = (await req(port, 'GET', '/api/real/exam?year=2022')).json.exam;
+    T('3b 试卷接口不下发答案与填空得分点', ex22 && ex22.questions.length === 28 && !JSON.stringify(ex22).includes('"ans"') && !JSON.stringify(ex22).includes('"accept"'));
+    const bank = JSON.parse(fs.readFileSync(path.join(ROOT, 'content/real_exam_bank.json'), 'utf8')).years;
+    let figOk = true, figMissing = 0;
+    for (const y of Object.keys(bank)) {
+      for (const q of bank[y].questions) {
+        for (const f of q.figs) {
+          if (!fs.existsSync(path.join(ROOT, 'public', f.src))) { figOk = false; figMissing++; }
+        }
+      }
+    }
+    T('3c 107 题全部配图文件存在且路径准确', figOk, '缺失=' + figMissing);
+    function perfectAnswers(year) {
+      const ans = {};
+      for (const q of bank[year].questions) {
+        if (q.type === 'single') ans[q.id] = q.ans[0];
+        else if (q.type === 'double') ans[q.id] = q.ans;
+        else { ans[q.id] = {}; for (const b of q.blanks) ans[q.id][b.label] = b.accept[0]; }
+      }
+      return ans;
+    }
+    let allPerfect = true;
+    for (const y of ['2022', '2023', '2024', '2025']) {
+      const r = (await req(port, 'POST', '/api/real/submit', { sid: g2.sid, tk: g2.tk, year: y, answers: perfectAnswers(y) })).json;
+      if (!r.ok || r.result.score !== 100 || r.result.total !== 100) allPerfect = false;
+    }
+    T('3d 四年真题按官方答案提交均得 100 分', allPerfect);
+    const part = (await req(port, 'POST', '/api/real/submit', {
+      sid: g2.sid, tk: g2.tk, year: '2022',
+      answers: { '2022-1': 0, '2022-21': [1], '2022-27': { '27(1)-1': '京津冀' } },
+    })).json;
+    T('3e 单选/双选单对得2分/填空关键词判分准确', part.result.score === 6,
+      '得分=' + part.result.score + ' 明细=' + part.result.details.filter((d) => d.earned > 0).map((d) => d.id + ':' + d.earned).join(','));
+    T('3f 提交返回分数、题型数据、薄弱考点与要掌握的内容',
+      part.result.byType.single.earned === 2 && part.result.byType.double.earned === 2 && part.result.byType.blank.earned === 2 &&
+      part.result.weakPoints.length > 0 && part.result.mustMaster.length > 0);
+    T('3g 访客真题成绩仅内存保存（saved=false）', part.saved === false);
+    const dbRealKeys = (() => {
+      try {
+        const { DatabaseSync } = require('node:sqlite');
+        const db = new DatabaseSync(path.join(tmp, 'xuekao.db'), { readOnly: true });
+        const rows = db.prepare("SELECT k FROM kv WHERE store='real_exam'").all();
+        db.close(); return rows.map((r) => r.k);
+      } catch (e) { return []; }
+    })();
+    T('3h 访客真题成绩绝不写入 SQLite', !dbRealKeys.some((k) => k.startsWith('g_')), '库内键数=' + dbRealKeys.length);
+    const proSub = (await req(port, 'POST', '/api/real/submit', { sid: act.sid, tk: act.tk, year: '2025', answers: perfectAnswers('2025') })).json;
+    T('3i 专业版真题成绩保存到云端（saved=true）', proSub.saved === true && proSub.result.score === 100);
+    srv.kill(); await sleep(400); srv = spawnSrv(); await waitReady();
+    const recsAfter = (await req(port, 'GET', `/api/real/records?sid=${act.sid}&tk=${act.tk}`)).json;
+    const guestRecsAfter = (await req(port, 'GET', `/api/real/records?sid=${g2.sid}&tk=${g2.tk}`)).json;
+    T('3j 重启后专业版真题成绩保留、访客成绩清零',
+      recsAfter.records['2025'] && recsAfter.records['2025'].best === 100 && Object.keys(guestRecsAfter.records).length === 0);
+    const sum2 = (await req(port, 'GET', '/api/teacher/summary?token=test-teacher-token')).json;
+    const ps2 = (sum2.proStudents || []).find((x) => x.sid === act.sid);
+    T('3k 教师概览含专业版学员真题成绩', !!(ps2 && ps2.realExam && ps2.realExam['2025']));
+    const idxHtml = await (await fetch('http://127.0.0.1:' + port + '/')).text();
+    T('3l 首页含真题测试入口与填空化说明', /openReal/.test(idxHtml) && /真题测试/.test(idxHtml) && /填空化/.test(idxHtml));
+
     /* 激活码接口防爆破：连续输错 20 次后触发限流 */
     let limited = false;
     for (let i = 0; i < 25; i++) {

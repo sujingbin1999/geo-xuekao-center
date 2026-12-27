@@ -48,9 +48,10 @@ const STORE = require('./store_sqlite.js');
 const DB_FILE = path.join(DATA_DIR, 'xuekao.db');
 const DB_INIT = STORE.init(DB_FILE);
 const REVIEW_FILE = path.join(DATA_DIR, 'review.json');
+const REAL_EXAM_FILE = path.join(DATA_DIR, 'real_exam.json');
 
-const MEM = { review: {} };
-const STORE_FILES = { review: REVIEW_FILE };
+const MEM = { review: {}, real_exam: {} };
+const STORE_FILES = { review: REVIEW_FILE, real_exam: REAL_EXAM_FILE };
 
 function loadStore(name, file) {
   if (STORE.isReady()) {
@@ -72,8 +73,9 @@ function loadStore(name, file) {
   try { MEM[name] = JSON.parse(fs.readFileSync(file, 'utf8')) || {}; } catch (e) { MEM[name] = MEM[name] || {}; }
 }
 loadStore('review', REVIEW_FILE);
+loadStore('real_exam', REAL_EXAM_FILE);
 
-/* 访客（g_ 前缀）的复习记录只保留在内存中，落盘/SQLite 时一律过滤，确保刷新即清零且绝不写进数据库 */
+/* 访客（g_ 前缀）的复习与真题测试记录只保留在内存中，落盘/SQLite 时一律过滤，确保刷新即清零且绝不写进数据库 */
 function isGuestSid(sid) { return typeof sid === 'string' && sid.indexOf('g_') === 0; }
 function isProSid(sid) { return typeof sid === 'string' && sid.indexOf('p_') === 0; }
 function persistReview() {
@@ -84,9 +86,18 @@ function persistReview() {
   }
   return out;
 }
+function persistStore(name) {
+  if (name === 'review') return persistReview();
+  if (name === 'real_exam') {
+    const out = {};
+    for (const k of Object.keys(MEM.real_exam)) if (!isGuestSid(k)) out[k] = MEM.real_exam[k];
+    return out;
+  }
+  return MEM[name];
+}
 const saveTimers = {};
 function saveStore(name) {
-  const data = name === 'review' ? persistReview() : MEM[name];
+  const data = persistStore(name);
   if (STORE.isReady()) {
     try { STORE.saveAll(name, data); return; } catch (e) { console.warn('[store] 写入失败：' + e.message); }
   }
@@ -103,13 +114,15 @@ function saveStore(name) {
   if (saveTimers[name].unref) saveTimers[name].unref();
 }
 function flushStoreSync() {
-  if (saveTimers.review) { clearTimeout(saveTimers.review); saveTimers.review = null; }
-  const data = persistReview();
-  if (STORE.isReady()) { try { STORE.saveAll('review', data); return; } catch (e) { /* ignore */ } }
-  try {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-    fs.writeFileSync(REVIEW_FILE, JSON.stringify(data, null, 1), 'utf8');
-  } catch (e) { /* ignore */ }
+  for (const name of Object.keys(STORE_FILES)) {
+    if (saveTimers[name]) { clearTimeout(saveTimers[name]); saveTimers[name] = null; }
+    const data = persistStore(name);
+    if (STORE.isReady()) { try { STORE.saveAll(name, data); } catch (e) { /* ignore */ } }
+    try {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+      fs.writeFileSync(STORE_FILES[name], JSON.stringify(data, null, 1), 'utf8');
+    } catch (e) { /* ignore */ }
+  }
 }
 
 /* ═══════════════ 专业版档案与激活码（独立文件原子落盘） ═══════════════ */
@@ -443,6 +456,123 @@ function autoBackup(reason) {
   return dest;
 }
 
+/* ═══════════════ 真题测试题库与判分（综合题已全部填空化） ═══════════════ */
+const REAL_BANK = (() => {
+  try {
+    const j = JSON.parse(fs.readFileSync(path.join(ROOT, 'content/real_exam_bank.json'), 'utf8'));
+    return j && j.years ? j : { years: {} };
+  } catch (e) { console.warn('[real] 题库加载失败：' + e.message); return { years: {} }; }
+})();
+const REAL_YEARS = Object.keys(REAL_BANK.years).sort().reverse();
+function publicRealExam(year) {
+  const src = REAL_BANK.years[String(year)];
+  if (!src) return null;
+  return {
+    year: String(year), title: src.title, total: src.total, duration: src.duration,
+    sections: src.sections,
+    questions: src.questions.map((q) => ({
+      id: q.id, no: q.no, type: q.type, score: q.score, stem: q.stem,
+      material: q.material || '', options: q.options || [], figs: q.figs || [],
+      blanks: q.blanks ? q.blanks.map((b) => ({
+        id: b.label, label: b.label, before: b.before || '', after: b.after || '', score: b.score,
+      })) : undefined,
+    })),
+  };
+}
+function normAns(s) {
+  return String(s == null ? '' : s)
+    .replace(/[\s　,，.。、；;：:!！?？"'()（）\[\]【】「」『』《》<>—\-_~～]/g, '')
+    .toLowerCase()
+    .replace(/ⅰ/g, 'i').replace(/ⅱ/g, 'ii').replace(/ⅲ/g, 'iii')
+    .replace(/Ⅰ/g, 'i').replace(/Ⅱ/g, 'ii').replace(/Ⅲ/g, 'iii');
+}
+function blankRight(text, accepts) {
+  const a = normAns(text);
+  if (!a) return false;
+  for (const raw of accepts || []) {
+    const b = normAns(raw);
+    if (!b) continue;
+    if (a === b) return true;
+    if (a.length >= 2 && b.indexOf(a) >= 0) return true;
+    if (b.length >= 2 && a.indexOf(b) >= 0) return true;
+  }
+  return false;
+}
+function gradeRealExam(year, answers) {
+  const src = REAL_BANK.years[String(year)];
+  if (!src) return null;
+  const inp = answers && typeof answers === 'object' ? answers : {};
+  let score = 0, max = 0;
+  const byType = {
+    single: { name: '单项选择题', earned: 0, max: 0, right: 0, count: 0 },
+    double: { name: '双项选择题', earned: 0, max: 0, right: 0, count: 0 },
+    blank: { name: '综合题（填空化）', earned: 0, max: 0, right: 0, count: 0 },
+  };
+  const details = [], kpLoss = {}, masterSet = [];
+  for (const q of src.questions) {
+    max += q.score;
+    const bt = byType[q.type];
+    bt.max += q.score; bt.count += 1;
+    let earned = 0, correct = false, userAns = null, blankDetails = null;
+    if (q.type === 'single') {
+      const raw = inp[q.id];
+      const picked = Number(raw);
+      userAns = (raw === undefined || raw === null || raw === '' || isNaN(picked)) ? -1 : picked;
+      correct = userAns === q.ans[0];
+      earned = correct ? q.score : 0;
+    } else if (q.type === 'double') {
+      const arr = Array.isArray(inp[q.id]) ? inp[q.id] : [];
+      const picked = [...new Set(arr.map(Number))].filter((x) => Number.isInteger(x) && x >= 0 && x < q.options.length).sort((a, b) => a - b);
+      userAns = picked;
+      const ans = q.ans.slice().sort((a, b) => a - b);
+      const hit = picked.filter((x) => ans.indexOf(x) >= 0);
+      if (picked.length === 2 && hit.length === 2) { earned = q.score; correct = true; }
+      else if (picked.length === 1 && hit.length === 1) { earned = Math.min(2, q.score); }
+    } else {
+      const vals = inp[q.id] || {};
+      blankDetails = q.blanks.map((b) => {
+        const txt = String(vals[b.label] || vals[b.id] || '').trim().slice(0, 200);
+        const ok = blankRight(txt, b.accept);
+        if (ok) earned += b.score;
+        return { id: b.label, label: b.label, user: txt, right: ok, score: b.score,
+          earned: ok ? b.score : 0, accept: (b.accept || []).slice(0, 3),
+          why: b.why || '', kp: b.kp || '', master: b.master || '' };
+      });
+      correct = earned === q.score;
+    }
+    score += earned;
+    bt.earned += earned;
+    if (correct) bt.right += 1;
+    const kp = q.kp || '综合';
+    if (!kpLoss[kp]) kpLoss[kp] = { kp, earned: 0, max: 0, master: q.master || '' };
+    kpLoss[kp].earned += earned; kpLoss[kp].max += q.score;
+    if (earned < q.score && q.master) masterSet.push(q.master);
+    details.push({ id: q.id, no: q.no, type: q.type, score: q.score, earned, correct,
+      ans: q.ans, why: q.why || '', kp, master: q.master || '', userAns, blanks: blankDetails });
+  }
+  const weakPoints = Object.values(kpLoss).filter((x) => x.earned < x.max)
+    .sort((a, b) => (b.max - b.earned) - (a.max - a.earned)).slice(0, 10)
+    .map((x) => ({ kp: x.kp, earned: x.earned, max: x.max,
+      pct: Math.round(x.earned / x.max * 100), master: x.master }));
+  const mustMaster = [], seenM = new Set();
+  for (const w of weakPoints) {
+    if (w.master && !seenM.has(w.master)) { seenM.add(w.master); mustMaster.push(w.master); }
+  }
+  for (const d of details) {
+    if (!d.blanks) continue;
+    for (const b of d.blanks) {
+      if (!b.right && b.master && !seenM.has(b.master)) { seenM.add(b.master); mustMaster.push(b.master); }
+    }
+  }
+  for (const m of masterSet) {
+    if (!seenM.has(m)) { seenM.add(m); mustMaster.push(m); }
+    if (mustMaster.length >= 10) break;
+  }
+  return { year: String(year), title: src.title, score, total: max,
+    pct: Math.round(score / max * 100), byType, details, weakPoints,
+    mustMaster: mustMaster.slice(0, 10) };
+}
+
 /* ═══════════════ 路由 ═══════════════ */
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
@@ -462,6 +592,7 @@ const server = http.createServer(async (req, res) => {
       roster: ROSTER_COUNT, rosterDemo: ROSTER_DEMO,
       demo: DEMO_MODE, demoAccount: DEMO_MODE ? demoAccount() : null,
       points: POINT_BY_K.size, questions: QUESTION_COUNT, figures: FIGURE_BY_SRC.size,
+      realYears: REAL_YEARS.length, realQuestions: REAL_YEARS.reduce((n, y) => n + REAL_BANK.years[y].questions.length, 0),
       ts: Date.now(),
     });
   }
@@ -638,6 +769,55 @@ const server = http.createServer(async (req, res) => {
     });
   }
 
+  /* ── 真题测试：年份清单与试卷（不下发答案） ── */
+  if (p === '/api/real/exam' && req.method === 'GET') {
+    const year = String(url.searchParams.get('year') || '').trim();
+    const list = REAL_YEARS.map((y) => ({
+      year: y, title: REAL_BANK.years[y].title, total: REAL_BANK.years[y].total,
+      duration: REAL_BANK.years[y].duration, questionCount: REAL_BANK.years[y].questions.length,
+      blankCount: REAL_BANK.years[y].questions.reduce((n, q) => n + (q.blanks ? q.blanks.length : 0), 0),
+      figCount: REAL_BANK.years[y].questions.reduce((n, q) => n + (q.figs ? q.figs.length : 0), 0),
+    }));
+    if (!year) return sendJson(res, 200, { ok: true, years: list, exam: null });
+    const exam = publicRealExam(year);
+    if (!exam) return sendJson(res, 404, { ok: false, err: '该年份真题不存在' });
+    const sid = norm(url.searchParams.get('sid')), tk = url.searchParams.get('tk') || '';
+    const best = (sid && verifyToken(sid, tk) && MEM.real_exam[sid]) ? MEM.real_exam[sid] : null;
+    return sendJson(res, 200, { ok: true, years: list, exam, best });
+  }
+
+  /* ── 真题测试：提交判分（服务端判，返回分数/逐题明细/薄弱考点/要掌握的内容） ── */
+  if (p === '/api/real/submit' && req.method === 'POST') {
+    const d = await readBody(req);
+    const sid = norm(d.sid), tk = String(d.tk || '');
+    if (!verifyToken(sid, tk)) return sendJson(res, 401, { ok: false, err: '登录已失效，请重新进入' });
+    const year = String(d.year || '').trim();
+    const result = gradeRealExam(year, d.answers);
+    if (!result) return sendJson(res, 404, { ok: false, err: '该年份真题不存在' });
+    const rec = {
+      ts: Date.now(), year: result.year, score: result.score, total: result.total,
+      pct: result.pct, byType: result.byType,
+      weakPoints: result.weakPoints, mustMaster: result.mustMaster,
+    };
+    if (!MEM.real_exam[sid]) MEM.real_exam[sid] = {};
+    const prev = MEM.real_exam[sid][result.year];
+    MEM.real_exam[sid][result.year] = {
+      attempts: (prev ? prev.attempts : 0) + 1,
+      best: Math.max(prev ? prev.best : 0, result.score),
+      last: rec,
+    };
+    const saved = !isGuestSid(sid);
+    if (saved) saveStore('real_exam');
+    return sendJson(res, 200, { ok: true, result, saved, record: MEM.real_exam[sid][result.year] });
+  }
+
+  /* ── 真题测试：个人历史成绩（访客仅内存） ── */
+  if (p === '/api/real/records' && req.method === 'GET') {
+    const sid = norm(url.searchParams.get('sid')), tk = url.searchParams.get('tk') || '';
+    if (!verifyToken(sid, tk)) return sendJson(res, 401, { ok: false, err: '登录已失效' });
+    return sendJson(res, 200, { ok: true, records: MEM.real_exam[sid] || {}, guest: isGuestSid(sid) });
+  }
+
   /* ── 教师端：班级概览（只读） ── */
   if (p === '/api/teacher/summary' && req.method === 'GET') {
     if (!isTeacher(req, url)) return sendJson(res, 403, { ok: false, err: '需要教师口令' });
@@ -659,7 +839,7 @@ const server = http.createServer(async (req, res) => {
       const st = stateOfStudent(sid);
       let mastered = 0, learning = 0;
       Object.values(st).forEach((x) => { if (x.status === 'mastered') mastered++; else if (x.status === 'learning') learning++; });
-      if (mastered + learning > 0) students.push({ sid, name: stu.name, cls: stu.cls, mastered, learning, total: POINT_BY_K.size });
+      if (mastered + learning > 0 || MEM.real_exam[sid]) students.push({ sid, name: stu.name, cls: stu.cls, mastered, learning, total: POINT_BY_K.size, realExam: MEM.real_exam[sid] || null });
     });
     students.sort((a, b) => b.mastered - a.mastered);
     /* 专业版学员（激活码用户）的学习过程记录：按 p_ 前缀从复习表聚合 */
@@ -683,6 +863,7 @@ const server = http.createServer(async (req, res) => {
         sid: u.sid, name: u.name || '专业版学员', createdAt: u.createdAt || 0, planUntil: u.planUntil || 0,
         mastered, learning, attempts, right, accuracy: attempts ? Math.round((right / attempts) * 100) : null,
         streak: streakRec ? (streakRec.days || 0) : 0, lastActive: lastTs || u.createdAt || 0,
+        realExam: MEM.real_exam[u.sid] || null,
       };
     }).sort((a, b) => (b.lastActive || 0) - (a.lastActive || 0));
     return sendJson(res, 200, { ok: true, roster: ROSTER_COUNT, activeLearners: students.length, points, students, proStudents });

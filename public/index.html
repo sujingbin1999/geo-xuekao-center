@@ -161,6 +161,70 @@ header.top a.back{background:rgba(255,255,255,.14);border:1px solid rgba(255,255
 .qr-box img{max-width:200px;width:100%;height:auto;display:block;margin:0 auto}
 .pay-grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 @media(max-width:640px){.pay-grid2{grid-template-columns:1fr}}
+
+/* 真题测试 */
+.real-hero{background:linear-gradient(135deg,#4E677B 0%,#667F92 60%,#7C93A3 100%)!important;color:#fff!important;
+  border:1px solid rgba(255,255,255,.18)!important;border-radius:var(--x-r);box-shadow:var(--x-sh);padding:18px 20px;margin-bottom:16px}
+.real-hero h2{color:#fff!important} .real-hero .sub{color:rgba(255,255,255,.85)!important}
+.real-years{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:12px;margin-top:14px}
+.real-year{background:var(--x-surface);border:1px solid var(--x-line);border-radius:12px;padding:14px;cursor:pointer;transition:.15s}
+.real-year:hover{border-color:var(--x-brand);box-shadow:0 6px 18px -10px rgba(63,86,104,.6);transform:translateY(-1px)}
+.real-year b{font-size:17px;color:var(--x-brandink)}
+.real-year .meta{font-size:12.5px;color:var(--x-ink3);margin-top:6px;line-height:1.7}
+.real-year .best{font-size:12.5px;color:var(--x-ok);margin-top:6px;font-weight:600}
+.real-sec{margin:24px 0 12px;padding:8px 12px;border-left:4px solid var(--x-brand);background:var(--x-surface2);border-radius:0 8px 8px 0;font-weight:700;font-size:16px}
+.rq{background:var(--x-surface);border:1px solid var(--x-line);border-radius:12px;padding:15px 17px;margin-bottom:12px}
+.rq .rq-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.rq .num{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 6px;border-radius:8px;background:var(--x-brand);color:#fff;font-weight:700;font-size:13px}
+.rq .tag{font-size:11.5px;padding:2px 8px;border-radius:99px;background:var(--x-surface2);border:1px solid var(--x-line2);color:var(--x-ink2)}
+.rq .tag.dbl{background:var(--x-warnbg);border-color:rgba(169,133,90,.4);color:var(--x-warn)}
+.rq .tag.blk{background:var(--x-okbg);border-color:rgba(94,139,114,.4);color:var(--x-ok)}
+.rq .score{margin-left:auto;font-size:12px;color:var(--x-ink3)}
+.rq .mat{background:var(--x-surface2);border:1px dashed var(--x-line2);border-radius:9px;padding:10px 12px;font-size:13.5px;color:var(--x-ink2);white-space:pre-line;margin:8px 0}
+.rq .stem{font-size:14.5px;line-height:1.75;margin:6px 0 10px}
+.rq .figs{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.rq .figs figure{margin:0;background:var(--x-surface2);border:1px solid var(--x-line);border-radius:9px;padding:6px;max-width:100%}
+.rq .figs img{display:block;max-width:100%;max-height:320px;width:auto;height:auto;border-radius:5px;cursor:zoom-in}
+.rq .figs figcaption{font-size:11.5px;color:var(--x-ink3);text-align:center;margin-top:4px}
+.rq .opts{display:grid;gap:7px}
+.rq .opt{display:flex;align-items:flex-start;gap:9px;padding:8px 11px;border:1px solid var(--x-line);border-radius:9px;background:var(--x-surface2);cursor:pointer;font-size:14px;line-height:1.6}
+.rq .opt input{margin-top:4px;accent-color:var(--x-brand)}
+.rq .opt.sel{border-color:var(--x-brand);background:rgba(95,125,149,.1)}
+.rq .blank-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0;padding:9px 11px;border-radius:9px;background:var(--x-surface2);border:1px solid var(--x-line);font-size:13.5px}
+.rq .blank-row .blab{font-size:11.5px;color:var(--x-ink3);background:var(--x-surface);border:1px solid var(--x-line2);border-radius:6px;padding:1px 6px}
+.rq .blank-row input{flex:1 1 180px;min-width:120px;padding:7px 10px;border:1px solid var(--x-line2);border-radius:7px;background:var(--x-surface);color:var(--x-ink);font-size:14px}
+.real-sticky{position:sticky;top:8px;z-index:20;background:var(--x-surface);border:1px solid var(--x-line);border-radius:12px;box-shadow:var(--x-sh);padding:10px 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.real-sticky .prog{flex:1;min-width:120px}
+.real-score-hero{text-align:center;padding:22px 18px;background:linear-gradient(135deg,#4E677B,#6F8798)!important;color:#fff!important;
+  border:none!important;border-radius:var(--x-r);box-shadow:var(--x-sh);margin-bottom:16px}
+.real-score-hero .big{font-size:52px;font-weight:800;line-height:1.1;color:#fff!important}
+.real-score-hero .big small{font-size:18px;font-weight:500;opacity:.85}
+.real-score-hero .sub{color:rgba(255,255,255,.9)!important}
+.real-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px}
+.real-kpi{background:var(--x-surface2);border:1px solid var(--x-line);border-radius:10px;padding:11px;text-align:center}
+.real-kpi b{display:block;font-size:20px;color:var(--x-brandink)}
+.real-kpi span{font-size:12px;color:var(--x-ink3)}
+.master-box{background:var(--x-okbg);border:1px solid rgba(94,139,114,.35);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+.master-box h3{color:var(--x-ok);margin:0 0 8px}
+.master-box ol{margin:0;padding-left:20px} .master-box li{margin:5px 0;font-size:13.5px}
+.weak-tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+.weak-tbl th,.weak-tbl td{border-bottom:1px solid var(--x-line);padding:8px 6px;text-align:left}
+.weak-tbl th{color:var(--x-ink3);font-weight:600;font-size:12.5px}
+.dtl{border:1px solid var(--x-line);border-radius:10px;margin-bottom:9px;overflow:hidden;background:var(--x-surface)}
+.dtl summary{cursor:pointer;padding:10px 13px;font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:9px;flex-wrap:wrap;list-style:none}
+.dtl summary::-webkit-details-marker{display:none}
+.dtl summary .res{margin-left:auto;font-size:13px;font-weight:700}
+.dtl summary .res.full{color:var(--x-ok)} .dtl summary .res.zero{color:var(--x-err)}
+.dtl .dtl-body{padding:0 13px 13px;border-top:1px solid var(--x-line);font-size:13.5px}
+.dtl .ans-line{background:var(--x-okbg);border-radius:8px;padding:7px 10px;margin:6px 0}
+.dtl .miss-line{background:var(--x-errbg);border-radius:8px;padding:7px 10px;margin:6px 0}
+.dtl .bline{padding:6px 0;border-bottom:1px dashed var(--x-line);display:flex;flex-wrap:wrap;gap:6px;align-items:baseline}
+.dtl .bline .ok{color:var(--x-ok);font-weight:700}
+.dtl .bline .no{color:var(--x-err);font-weight:700}
+.img-modal{display:none;position:fixed;inset:0;background:rgba(20,26,32,.86);z-index:1200;padding:24px;overflow:auto;text-align:center}
+.img-modal img{max-width:96vw;max-height:90vh;background:#fff;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+.img-modal .close{position:fixed;top:14px;right:18px;color:#fff;font-size:26px;cursor:pointer;background:rgba(255,255,255,.18);border-radius:50%;width:38px;height:38px;line-height:36px}
+@media(max-width:640px){.kpis{grid-template-columns:repeat(2,1fr)}.real-year{padding:12px}}
 </style>
 </head>
 <body>
@@ -170,6 +234,7 @@ header.top a.back{background:rgba(255,255,255,.14);border:1px solid rgba(255,255
     <div><h1>学考自主过关</h1><span class="sub">高一地理 · 必修一 · 浙江合格考 · 达标即止</span></div>
     <div class="spacer"></div>
     <span id="who" style="font-size:12px;opacity:.9"></span>
+    <a class="back" href="#" id="btnReal" style="background:rgba(233,190,105,.28);border-color:rgba(233,190,105,.6)">真题测试</a>
     <a class="back" href="#" id="btnPro" style="background:rgba(233,190,105,.28);border-color:rgba(233,190,105,.6)">专业版</a>
     <a class="back" href="#" id="logout" style="display:none">退出登录</a>
   </header>
@@ -185,6 +250,7 @@ header.top a.back{background:rgba(255,255,255,.14);border:1px solid rgba(255,255
     <div id="proModalBody" style="margin-top:12px"></div>
   </div>
 </div>
+<div class="img-modal" id="imgModal"><span class="close" id="imgClose">✕</span><img id="imgBig" alt="题图放大"></div>
 <div class="toast" id="toast"></div>
 <script>
 'use strict';
@@ -227,6 +293,11 @@ function renderHome(){
       '<div class="kpi"><b>'+pct+'%</b><span>总体过关率</span></div>'+
     '</div><div class="bar"><i style="width:'+pct+'%"></i></div></div>';
 
+  h+='<div class="real-hero"><div class="stage-head"><span class="stage-tag" style="background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.35);color:#fff">真题测试 · 近年浙江学考真题</span>'+
+    '<span class="sub">2022—2025 年原卷 · 配图逐题核对 · 综合题全部填空化</span></div>'+
+    '<p class="sub" style="margin:8px 0 0">选择题与填空化综合题均在线自动判分，提交后即时显示总分、各题型得分、逐题解析、薄弱考点与「要掌握的内容」。</p>'+
+    '<div class="btnrow"><button class="btn acc" id="openReal">进入真题测试 →</button></div></div>';
+
   h+='<div class="card"><div class="stage-head"><span class="stage-tag">图表专项 · 看原理 · 抓重点</span>'+
     '<span class="muted">一张图讲清一个地理原理与形成过程，只抓 2~3 个重点</span></div>'+
     '<p class="sub">按主题精选真实图表，直接读懂原理与形成过程，抓住关键要点，不必机械填三步。</p>'+
@@ -255,6 +326,7 @@ function renderHome(){
   $('#startToday').onclick=function(){startTask('today')};
   $('#startWeak').onclick=function(){startTask('weak')};
   $('#openFig').onclick=function(){renderFigureHome()};
+  $('#openReal').onclick=function(){renderRealHome()};
   Array.prototype.forEach.call(document.querySelectorAll('.kp'),function(el){
     el.onclick=function(){openPoint(el.dataset.k)};
   });
@@ -476,6 +548,236 @@ function openFigureTask(f){
   }).catch(function(e){toast('加载失败：'+e.message)});
 }
 
+/* ═══════════ 真题测试：近年浙江学考真题（综合题全部填空化） ═══════════ */
+var REAL_YEARS = [], REAL_RECORDS = {}, REAL_EXAM = null, REAL_ANS = {}, REAL_YEAR = '';
+function realFigHtml(figs){
+  if(!figs || !figs.length) return '';
+  return '<div class="figs">'+figs.map(function(f){
+    return '<figure><img src="'+esc(f.src)+'" alt="'+esc(f.label||'题图')+'" data-zoom="'+esc(f.src)+'">'+
+      (f.label?'<figcaption>'+esc(f.label)+'</figcaption>':'')+'</figure>';
+  }).join('')+'</div>';
+}
+function bindZoom(){
+  Array.prototype.forEach.call(document.querySelectorAll('img[data-zoom]'),function(im){
+    im.onclick=function(){
+      $('#imgBig').src=im.getAttribute('data-zoom');
+      $('#imgModal').style.display='block';
+    };
+  });
+}
+function renderRealHome(){
+  VIEW='real-home';
+  Promise.all([api('/api/real/exam'),api('/api/real/records')]).then(function(rs){
+    if(!rs[0]||!rs[0].ok){toast('真题列表加载失败');return}
+    REAL_YEARS=rs[0].years||[];
+    REAL_RECORDS=(rs[1]&&rs[1].records)||{};
+    var h='<div class="real-hero"><h2>真题测试 · 近年浙江学考真题</h2>'+
+      '<p class="sub">原卷题干、官方答案与逐题核对的准确配图；综合题已全部改写为填空题，学生提交后直接给出分数、各题型数据、薄弱考点与「要掌握的内容」。</p>'+
+      '<div class="btnrow"><button class="btn ghost sm" id="realBackHome">← 返回考点地图</button>'+
+      '<span class="sub" style="align-self:center">'+(rs[1]&&rs[1].guest?'当前为免费体验模式，真题成绩仅本次内存保存，刷新即清零':'成绩将随账号保存在云端')+'</span></div></div>';
+    h+='<div class="card"><h3>选择年份开始测试</h3><div class="real-years">';
+    REAL_YEARS.forEach(function(y){
+      var rec=REAL_RECORDS[y.year];
+      h+='<div class="real-year" data-y="'+y.year+'"><b>'+esc(y.year)+' 年 7 月 · 浙江学考</b>'+
+        '<div class="meta">'+y.questionCount+' 题（满分 '+y.total+' 分 · '+y.duration+' 分钟）<br>'+
+        '填空化综合题 '+y.blankCount+' 空 · 精确配图 '+y.figCount+' 张</div>'+
+        (rec?'<div class="best">已测 '+rec.attempts+' 次 · 最好 '+rec.best+'/'+y.total+' 分</div>':'<div class="meta" style="color:var(--x-brand)">尚未测试 · 点击开始 →</div>')+
+        '</div>';
+    });
+    h+='</div></div>';
+    view().innerHTML=h;
+    $('#realBackHome').onclick=renderHome;
+    Array.prototype.forEach.call(document.querySelectorAll('.real-year'),function(el){
+      el.onclick=function(){openRealYear(el.getAttribute('data-y'))};
+    });
+  }).catch(function(e){toast('加载失败：'+e.message)});
+}
+function openRealYear(year){
+  REAL_YEAR=year; REAL_ANS={};
+  api('/api/real/exam?year='+encodeURIComponent(year)).then(function(r){
+    if(!r||!r.ok){toast('试卷加载失败');return}
+    REAL_EXAM=r.exam; renderRealPaper();
+  }).catch(function(e){toast('加载失败：'+e.message)});
+}
+function renderRealPaper(){
+  if(!REAL_EXAM) return;
+  VIEW='real-paper';
+  var ex=REAL_EXAM;
+  var h='<div class="real-sticky"><button class="btn ghost sm" id="realToList">← 真题列表</button>'+
+    '<div class="prog"><b>'+esc(ex.year)+' 年真题</b> <span class="muted" id="realProg">已作答 0 / '+ex.questions.length+' 题</span>'+
+    '<div class="bar" style="margin:5px 0 0"><i id="realBar" style="width:0%"></i></div></div>'+
+    '<button class="btn acc sm" id="realSubmit">提交并查看成绩 →</button></div>';
+  h+='<div class="card"><h2>'+esc(ex.title)+'</h2>'+
+    '<p class="sub">满分 '+ex.total+' 分 · 建议用时 '+ex.duration+' 分钟 · 双项选择题选对 1 个得 2 分、选对 2 个得 3 分、错选不得分 · 综合题已全部改为填空题。</p></div>';
+  var secName='';
+  ex.questions.forEach(function(q){
+    var sec=(ex.sections||[]).filter(function(s){return s.type===q.type})[0];
+    var sn=sec?sec.name:(q.type==='single'?'一、单项选择题':q.type==='double'?'二、双项选择题':'三、综合题（填空化）');
+    if(sn!==secName){secName=sn;h+='<div class="real-sec">'+esc(sn)+'</div>'}
+    var tag=q.type==='single'?'单选':q.type==='double'?'双选':'填空';
+    var cls=q.type==='single'?'':q.type==='double'?' dbl':' blk';
+    h+='<div class="rq" data-q="'+esc(q.id)+'"><div class="rq-head"><span class="num">'+q.no+'</span>'+
+      '<span class="tag'+cls+'">'+tag+'</span><span class="score">'+q.score+' 分</span></div>';
+    if(q.material) h+='<div class="mat">'+esc(q.material)+'</div>';
+    h+='<div class="stem">'+esc(q.stem)+'</div>';
+    h+=realFigHtml(q.figs);
+    if(q.options && q.options.length){
+      h+='<div class="opts">';
+      q.options.forEach(function(op,i){
+        h+='<label class="opt" data-q="'+esc(q.id)+'" data-i="'+i+'"><input type="'+(q.type==='single'?'radio':'checkbox')+'" name="q_'+esc(q.id)+'" value="'+i+'">'+
+          '<span><b>'+'ABCD'[i]+'．</b>'+esc(op)+'</span></label>';
+      });
+      h+='</div>';
+    } else if(q.blanks && q.blanks.length){
+      h+='<div class="blanks">';
+      q.blanks.forEach(function(b){
+        h+='<div class="blank-row"><span class="blab">'+esc(b.label)+' · '+b.score+'分</span>'+
+          '<span>'+esc(b.before||'')+'</span>'+
+          '<input type="text" data-q="'+esc(q.id)+'" data-b="'+esc(b.id)+'" placeholder="填写答案（▲处）" autocomplete="off">'+
+          '<span>'+esc(b.after||'')+'</span></div>';
+      });
+      h+='</div>';
+    }
+    h+='</div>';
+  });
+  h+='<div class="card"><div class="btnrow"><button class="btn acc" id="realSubmit2">提交并查看成绩 →</button>'+
+    '<button class="btn ghost" id="realToList2">← 返回真题列表</button></div>'+
+    '<p class="sub" style="margin-top:8px">提交后由服务端按官方答案判分，答案与解析只在提交后展示。</p></div>';
+  view().innerHTML=h;
+  bindZoom();
+  $('#realToList').onclick=renderRealHome;
+  $('#realToList2').onclick=renderRealHome;
+  $('#realSubmit').onclick=submitReal;
+  $('#realSubmit2').onclick=submitReal;
+  Array.prototype.forEach.call(document.querySelectorAll('.rq .opt'),function(el){
+    el.onclick=function(){
+      var qid=el.getAttribute('data-q'),i=Number(el.getAttribute('data-i'));
+      var q=REAL_EXAM.questions.filter(function(x){return x.id===qid})[0];
+      var card=el.closest('.rq');
+      if(q.type==='single'){REAL_ANS[qid]=i;}
+      else{
+        var cur=(REAL_ANS[qid]||[]).slice();
+        var k=cur.indexOf(i);
+        if(k>=0)cur.splice(k,1);
+        else{ if(cur.length>=2){cur.shift()} cur.push(i); }
+        cur.sort(function(a,b){return a-b});
+        REAL_ANS[qid]=cur;
+      }
+      Array.prototype.forEach.call(card.querySelectorAll('.opt'),function(o){
+        var oi=Number(o.getAttribute('data-i'));
+        var on = q.type==='single' ? REAL_ANS[qid]===oi : (REAL_ANS[qid]||[]).indexOf(oi)>=0;
+        o.classList.toggle('sel',on);
+        o.querySelector('input').checked=on;
+      });
+      updateRealProgress();
+    };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.rq .blank-row input'),function(inp){
+    inp.oninput=function(){
+      var qid=inp.getAttribute('data-q'),bid=inp.getAttribute('data-b');
+      if(!REAL_ANS[qid])REAL_ANS[qid]={};
+      REAL_ANS[qid][bid]=inp.value;
+      updateRealProgress();
+    };
+  });
+  updateRealProgress();
+}
+function updateRealProgress(){
+  if(!REAL_EXAM) return;
+  var n=0;
+  REAL_EXAM.questions.forEach(function(q){
+    var a=REAL_ANS[q.id];
+    if(q.type==='single'){ if(a!==undefined&&a!==null&&a!==-1)n++ }
+    else if(q.type==='double'){ if(a&&a.length)n++ }
+    else{ if(a&&Object.keys(a).some(function(k){return String(a[k]||'').trim()}))n++ }
+  });
+  var el=$('#realProg'); if(el)el.textContent='已作答 '+n+' / '+REAL_EXAM.questions.length+' 题';
+  var bar=$('#realBar'); if(bar)bar.style.width=Math.round(n/REAL_EXAM.questions.length*100)+'%';
+}
+function submitReal(){
+  if(!REAL_EXAM) return;
+  var n=0;
+  REAL_EXAM.questions.forEach(function(q){
+    var a=REAL_ANS[q.id];
+    if(q.type==='double'&&a&&a.length===1&&!confirm('第 '+q.no+' 题是双项选择题，当前只选了 1 项（选对 1 项得 2 分）。确定提交吗？'))return;
+    if(q.type==='single'&&a!==undefined)n++;
+    else if(q.type==='double'&&a&&a.length)n++;
+    else if(q.blanks&&a&&Object.keys(a).some(function(k){return String(a[k]||'').trim()}))n++;
+  });
+  if(n===0&&!confirm('还没有作答，确定要提交吗？'))return;
+  var btns=[$('#realSubmit'),$('#realSubmit2')];
+  btns.forEach(function(b){if(b)b.disabled=true});
+  post('/api/real/submit',{year:REAL_YEAR,answers:REAL_ANS}).then(function(r){
+    btns.forEach(function(b){if(b)b.disabled=false});
+    if(!r||!r.ok){toast((r&&r.err)||'提交失败');return}
+    renderRealResult(r.result,r.saved);
+  }).catch(function(e){btns.forEach(function(b){if(b)b.disabled=false});toast('提交失败：'+e.message)});
+}
+function ansLabel(q){
+  if(q.type==='blank') return '';
+  return (q.ans||[]).map(function(i){return 'ABCD'[i]}).join('');
+}
+function userLabel(q){
+  if(q.type==='blank') return '';
+  var a=REAL_ANS[q.id];
+  if(q.type==='single') return (a===undefined||a===null||a===-1)?'未作答':'ABCD'[a];
+  return (a&&a.length)?a.map(function(i){return 'ABCD'[i]}).join(''):'未作答';
+}
+function renderRealResult(res,saved){
+  VIEW='real-result';
+  var grade=res.pct>=85?'优秀':res.pct>=70?'良好':res.pct>=60?'合格':'需加强';
+  var h='<div class="real-score-hero"><div class="sub">'+esc(res.title)+' · 自动判分结果</div>'+
+    '<div class="big">'+res.score+'<small> / '+res.total+' 分</small></div>'+
+    '<div class="sub">正确率 '+res.pct+'% · '+grade+' · '+(saved?'成绩已保存到云端':'当前为免费体验，成绩仅本次内存保存（刷新即清零）')+'</div>'+
+    '<div class="real-kpis">';
+  ['single','double','blank'].forEach(function(t){
+    var b=res.byType[t];
+    if(!b||!b.count)return;
+    h+='<div class="real-kpi"><b>'+b.earned+'/'+b.max+'</b><span>'+esc(b.name)+' · 全对 '+b.right+'/'+b.count+'</span></div>';
+  });
+  h+='</div><div class="btnrow" style="justify-content:center"><button class="btn acc sm" id="realAgain">再测一次</button>'+
+    '<button class="btn ghost sm" id="realResultList">返回真题列表</button>'+
+    '<button class="btn ghost sm" id="realResultHome">返回考点地图</button></div></div>';
+
+  if(res.mustMaster && res.mustMaster.length){
+    h+='<div class="master-box"><h3>📌 要掌握的内容（针对本次失分）</h3><ol>'+
+      res.mustMaster.map(function(m){return '<li>'+esc(m)+'</li>'}).join('')+'</ol></div>';
+  } else {
+    h+='<div class="master-box"><h3>🎉 全部掌握</h3><p style="margin:0">本次全部得分点均已拿下，继续保持！</p></div>';
+  }
+  if(res.weakPoints && res.weakPoints.length){
+    h+='<div class="card"><h3>薄弱考点分析</h3><table class="weak-tbl"><tr><th>考点</th><th>得分</th><th>掌握率</th><th>要掌握的内容</th></tr>'+
+      res.weakPoints.map(function(w){
+        return '<tr><td><b>'+esc(w.kp)+'</b></td><td>'+w.earned+'/'+w.max+'</td><td>'+w.pct+'%</td><td>'+esc(w.master||'')+'</td></tr>';
+      }).join('')+'</table></div>';
+  }
+  h+='<div class="card"><h3>逐题明细与参考答案</h3><p class="sub">点击展开每题，查看你的答案、官方答案、填空得分点与要掌握的内容。</p>';
+  res.details.forEach(function(d){
+    var cls=d.earned===d.score?'full':d.earned===0?'zero':'';
+    var tag=d.type==='single'?'单选':d.type==='double'?'双选':'填空';
+    h+='<details class="dtl"><summary><span class="num">'+d.no+'</span><span class="tag">'+tag+'</span>'+
+      '<span>'+esc(d.kp)+'</span><span class="res '+cls+'">'+d.earned+'/'+d.score+' 分'+(d.correct?' ✓':'')+'</span></summary><div class="dtl-body">';
+    if(d.type==='blank'){
+      h+='<div class="bline"><b>逐空对照：</b></div>';
+      (d.blanks||[]).forEach(function(b){
+        h+='<div class="bline"><span class="blab">'+esc(b.label)+'（'+b.score+'分）</span>'+
+          '<span>'+(b.right?'<span class="ok">✓ '+esc(b.user)+'</span>':'<span class="no">✗ 你填：'+esc(b.user||'未填写')+'</span>')+'</span>'+
+          '<span class="muted">参考：'+esc((b.accept||[]).join(' / '))+(b.why?' · '+esc(b.why):'')+'</span></div>';
+      });
+    } else {
+      h+='<div class="'+(d.correct?'ans-line':'miss-line')+'">你的答案：<b>'+esc(userLabel(d))+'</b> · 正确答案：<b>'+esc(ansLabel(d))+'</b>'+
+        (d.why?' · '+esc(d.why):'')+'</div>';
+    }
+    h+='<div class="muted" style="margin-top:6px"><b>要掌握的内容：</b>'+esc(d.master||'')+'</div></div></details>';
+  });
+  h+='</div>';
+  view().innerHTML=h;
+  $('#realAgain').onclick=function(){openRealYear(REAL_YEAR)};
+  $('#realResultList').onclick=renderRealHome;
+  $('#realResultHome').onclick=renderHome;
+  window.scrollTo(0,0);
+}
+
 /* ═══════════ 登录与启动 ═══════════ */
 function renderLogin(msg){
   $('#who').textContent='';
@@ -563,7 +865,7 @@ function renderProBanner(){
   b.style.display='flex';
   if(ID.guest){
     b.className='pro-banner guest';
-    b.innerHTML='<span><b>免费体验模式</b> · 40 个考点与图表专项全部免费开放，但进度不保存（刷新或关闭页面即清零）。开通专业版可长期保存到云端。</span><button class="btn sm acc" onclick="openProModal()">开通进度保存</button>';
+    b.innerHTML='<span><b>免费体验模式</b> · 40 个考点、图表专项与近年真题测试全部免费开放，但进度与成绩不保存（刷新或关闭页面即清零）。开通专业版可长期保存到云端。</span><button class="btn sm acc" onclick="openProModal()">开通进度保存</button>';
   }else if(ID.pro){
     b.className='pro-banner pro';
     b.innerHTML='<span><b>专业版</b>'+(ID.name?' · <b>'+esc(ID.name)+'</b>':'')+' · 过关进度已自动保存到云端'+(ID.planUntil?'（有效期至 '+new Date(ID.planUntil).toLocaleDateString('zh-CN')+'）':'（永久有效）')+'，换设备输入激活码即可找回。</span><button class="btn sm ghost" onclick="openProModal()">管理专业版 / 改昵称</button>';
@@ -633,6 +935,7 @@ function renderProModal(){
     var rows='<table class="cmp-tbl"><tr><th>权益</th><th>免费体验版</th><th>专业版</th></tr>'+
       '<tr><td>40 个学考考点闯关与解析</td><td>✓ 全部开放</td><td>✓ 全部开放</td></tr>'+
       '<tr><td>图表专项（39 个原理主题）</td><td>✓ 全部开放</td><td>✓ 全部开放</td></tr>'+
+      '<tr><td>真题测试（2022—2025 浙江学考，综合题已填空化）</td><td>✓ 全部开放</td><td>✓ 全部开放</td></tr>'+
       '<tr><td>间隔复习与掌握度统计</td><td>✓ 当次可体验</td><td>✓ 跨天连续追踪</td></tr>'+
       '<tr><td><b>进度保存</b></td><td style="color:#b45309"><b>不保存</b>（刷新即清零）</td><td style="color:#16a34a"><b>云端长期保存</b></td></tr>'+
       '<tr><td><b>换手机 / 换电脑</b></td><td>✗ 不支持</td><td>✓ 输激活码即可找回</td></tr>'+
@@ -685,6 +988,12 @@ function boot(){
   if(ID&&(!ID.pro||!ID.sid||!ID.tk)){try{localStorage.removeItem('XK_IDENTITY')}catch(e){}ID=null}
   var bp=$('#btnPro');
   if(bp)bp.onclick=function(e){e.preventDefault();openProModal()};
+  var br=$('#btnReal');
+  if(br)br.onclick=function(e){e.preventDefault();if(!ID){renderLogin();return}renderRealHome()};
+  var ic=$('#imgClose');
+  if(ic)ic.onclick=function(){$('#imgModal').style.display='none'};
+  var im=$('#imgModal');
+  if(im)im.addEventListener('click',function(e){if(e.target.id==='imgModal')im.style.display='none'});
   var pc=$('#proClose');
   if(pc)pc.onclick=closeProModal;
   $('#proModal').addEventListener('click',function(e){if(e.target.id==='proModal')closeProModal()});
