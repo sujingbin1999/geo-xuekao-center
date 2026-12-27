@@ -486,10 +486,64 @@ function renderLogin(msg){
     '<input id="inSid" placeholder="学号" autocomplete="username" style="padding:10px 12px;border-radius:10px;border:1px solid var(--x-line2);background:var(--x-surface);color:var(--x-ink);font-size:14px;flex:1 1 160px">'+
     '<input id="inName" placeholder="姓名" autocomplete="name" style="padding:10px 12px;border-radius:10px;border:1px solid var(--x-line2);background:var(--x-surface);color:var(--x-ink);font-size:14px;flex:1 1 140px">'+
     '<button class="btn" id="btnLogin">登录</button></div>'+
-    '<div class="muted" id="loginMsg" role="status" aria-live="polite" style="margin-top:10px">'+esc(msg||'')+'</div></div>';
+    '<div class="muted" id="loginMsg" role="status" aria-live="polite" style="margin-top:10px">'+esc(msg||'')+'</div>'+
+    '<div style="margin-top:14px;border-top:1px dashed var(--x-line2);padding-top:14px">'+
+    '<button class="btn ghost" id="xlEntry" style="width:100%">已有专业版激活码？点此用激活码登录 / 开通</button>'+
+    '<div id="xlBox" style="display:none;margin-top:12px">'+
+    '<p class="sub" style="margin:0 0 8px">专业版激活码即登录凭证：换手机 / 换电脑输入同一激活码即可找回全部云端进度。</p>'+
+    '<div style="display:flex;gap:10px;flex-wrap:wrap">'+
+    '<input id="xlCode" placeholder="XK-XXXX-XXXX-XXXX" autocomplete="off" style="padding:10px 12px;border-radius:10px;border:1px solid var(--x-line2);background:var(--x-surface);color:var(--x-ink);font-size:14px;flex:1 1 200px;text-transform:uppercase">'+
+    '<button class="btn" id="xlBtn">激活 / 登录</button></div>'+
+    '<div class="muted" id="xlMsg" role="status" aria-live="polite" style="margin-top:8px;color:#c0392b;min-height:18px"></div>'+
+    '<div id="xlNickBox" style="display:none;margin-top:10px">'+
+    '<label style="font-size:13px;font-weight:600">设置你的昵称（老师后台看到的学习记录名称）</label>'+
+    '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">'+
+    '<input id="xlNick" maxlength="16" placeholder="如：高一3班 小王" style="padding:10px 12px;border-radius:10px;border:1px solid var(--x-line2);background:var(--x-surface);color:var(--x-ink);font-size:14px;flex:1 1 180px">'+
+    '<button class="btn" id="xlNickBtn">保存并进入</button></div>'+
+    '<div class="muted" id="xlNickMsg" role="status" aria-live="polite" style="margin-top:6px;color:#c0392b;min-height:18px"></div></div>'+
+    '</div></div></div>';
   $('#btnLogin').onclick=doLogin;
   $('#inName').onkeydown=function(e){if(e.key==='Enter')doLogin()};
   $('#inSid').onkeydown=function(e){if(e.key==='Enter')$('#inName').focus()};
+  $('#xlEntry').onclick=function(){var b=$('#xlBox');b.style.display=b.style.display==='none'?'block':'none';if(b.style.display==='block')$('#xlCode').focus()};
+  $('#xlCode').onkeydown=function(e){if(e.key==='Enter')$('#xlBtn').click()};
+  $('#xlBtn').onclick=function(){
+    var code=$('#xlCode').value.trim().toUpperCase();
+    if(!code){$('#xlMsg').textContent='请输入激活码';return}
+    $('#xlBtn').disabled=true;$('#xlMsg').textContent='';
+    fetch('/api/pro/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:code})})
+      .then(function(r){return r.json()}).then(function(r){
+        $('#xlBtn').disabled=false;
+        if(!r||!r.ok){$('#xlMsg').textContent=(r&&r.err)||'激活失败';return}
+        if(r.needName){
+          PENDING_PRO=r;$('#xlNickBox').style.display='block';$('#xlMsg').textContent='';$('#xlNick').focus();
+          toast('激活成功，请设置你的昵称');
+          return;
+        }
+        enterProIdentity(r);
+      }).catch(function(e){$('#xlBtn').disabled=false;$('#xlMsg').textContent='网络异常：'+e.message});
+  };
+  $('#xlNick').onkeydown=function(e){if(e.key==='Enter')$('#xlNickBtn').click()};
+  $('#xlNickBtn').onclick=function(){
+    if(!PENDING_PRO){return}
+    var nm=$('#xlNick').value.trim();
+    if(!nm){$('#xlNickMsg').textContent='请输入昵称（1~16 个字）';return}
+    $('#xlNickBtn').disabled=true;$('#xlNickMsg').textContent='';
+    saveProNick(PENDING_PRO.sid,PENDING_PRO.tk,nm).then(function(r){
+      $('#xlNickBtn').disabled=false;
+      if(!r||!r.ok){$('#xlNickMsg').textContent=(r&&r.err)||'保存失败，可稍后在「管理专业版」里修改';return}
+      var pr=PENDING_PRO;pr.name=r.name||nm;PENDING_PRO=null;enterProIdentity(pr);
+    }).catch(function(e){$('#xlNickBtn').disabled=false;$('#xlNickMsg').textContent='网络异常：'+e.message});
+  };
+}
+var PENDING_PRO=null;
+function saveProNick(sid,tk,name){
+  return fetch('/api/pro/profile',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sid:sid,tk:tk,name:name})}).then(function(r){return r.json()});
+}
+function enterProIdentity(r,nick){
+  ID={sid:r.sid,name:nick||r.name,cls:r.cls,tk:r.tk,pro:true,planUntil:r.planUntil};
+  try{localStorage.setItem('XK_IDENTITY',JSON.stringify(ID))}catch(e){}
+  closeProModal();toast(r.message||'已开通专业版');STATE=null;loadData();
 }
 function doLogin(){
   var sid=$('#inSid').value.trim(), name=$('#inName').value.trim();
@@ -512,13 +566,13 @@ function renderProBanner(){
     b.innerHTML='<span><b>免费体验模式</b> · 40 个考点与图表专项全部免费开放，但进度不保存（刷新或关闭页面即清零）。开通专业版可长期保存到云端。</span><button class="btn sm acc" onclick="openProModal()">开通进度保存</button>';
   }else if(ID.pro){
     b.className='pro-banner pro';
-    b.innerHTML='<span><b>专业版</b> · 过关进度已自动保存到云端'+(ID.planUntil?'（有效期至 '+new Date(ID.planUntil).toLocaleDateString('zh-CN')+'）':'')+'，换设备输入激活码即可找回。</span><button class="btn sm ghost" onclick="openProModal()">管理专业版</button>';
+    b.innerHTML='<span><b>专业版</b>'+(ID.name?' · <b>'+esc(ID.name)+'</b>':'')+' · 过关进度已自动保存到云端'+(ID.planUntil?'（有效期至 '+new Date(ID.planUntil).toLocaleDateString('zh-CN')+'）':'')+'，换设备输入激活码即可找回。</span><button class="btn sm ghost" onclick="openProModal()">管理专业版 / 改昵称</button>';
   }else{
     b.style.display='none';
   }
 }
 function loadData(){
-  $('#who').textContent=ID.guest?'体验访客':(ID.pro?'专业版学员':ID.name+' · '+(ID.cls||''));
+  $('#who').textContent=ID.guest?'体验访客':(ID.pro?('专业版'+(ID.name&&ID.name!=='专业版学员'?' · '+ID.name:'')):ID.name+' · '+(ID.cls||''));
   $('#logout').style.display='';
   $('#logout').textContent=ID.guest?'重开（清空本次）':'退出登录';
   renderProBanner();
@@ -550,9 +604,25 @@ function renderProModal(){
   if(ID&&ID.pro){
     var until=ID.planUntil?new Date(ID.planUntil).toLocaleDateString('zh-CN'):'';
     body.innerHTML='<p>当前已开通<b style="color:#16a34a">专业版</b>'+(until?'（有效期至 '+until+'）':'')+'，进度已自动云端保存。</p>'+
+      '<div class="card" style="box-shadow:none"><h3>我的昵称</h3><p class="sub">当前昵称：<b id="xmCurNick">'+esc(ID.name||'')+'</b>。昵称用于老师后台的学习记录与学情分析，可随时修改。</p>'+
+      '<div style="display:flex;gap:10px;flex-wrap:wrap"><input id="xmNickInput" maxlength="16" value="'+esc(ID.name||'')+'" style="padding:9px 12px;border-radius:9px;border:1px solid var(--x-line2);background:var(--x-surface);color:var(--x-ink);font-size:14px;flex:1 1 160px">'+
+      '<button class="btn sm" id="xmNickSave">保存昵称</button></div><div class="muted" id="xmNickMsg" role="status" aria-live="polite" style="margin-top:6px;min-height:16px"></div></div>'+
       '<div class="card" style="box-shadow:none"><h3>换设备找回进度</h3><p class="sub">在其他手机或电脑上打开本站，点击右上角「专业版」，输入你的激活码即可恢复全部云端进度。请妥善保管激活码。</p></div>'+
       '<p class="muted">想查看已购激活码或退出专业版？点击「退出专业版」仅清除本机登录状态，云端进度不会丢失。</p>'+
       '<div class="btnrow"><button class="btn ghost" id="proQuitBtn">退出专业版（回体验模式）</button></div>';
+    $('#xmNickSave').onclick=function(){
+      var nm=$('#xmNickInput').value.trim();
+      if(!nm){$('#xmNickMsg').textContent='请输入昵称（1~16 个字）';return}
+      $('#xmNickSave').disabled=true;$('#xmNickMsg').textContent='';
+      saveProNick(ID.sid,ID.tk,nm).then(function(r){
+        $('#xmNickSave').disabled=false;
+        if(!r||!r.ok){$('#xmNickMsg').textContent=(r&&r.err)||'保存失败';return}
+        ID.name=r.name||nm;try{localStorage.setItem('XK_IDENTITY',JSON.stringify(ID))}catch(e){}
+        if($('#xmCurNick'))$('#xmCurNick').textContent=ID.name;
+        $('#who').textContent='专业版 · '+ID.name;
+        renderProBanner();toast('昵称已更新');
+      }).catch(function(e){$('#xmNickSave').disabled=false;$('#xmNickMsg').textContent='网络异常：'+e.message});
+    };
     $('#proQuitBtn').onclick=function(){
       localStorage.removeItem('XK_IDENTITY'); closeProModal();
       if(window.__XK_DEMO){startGuest()}else{ID=null;location.reload()}
@@ -568,11 +638,12 @@ function renderProModal(){
       '<tr><td><b>换手机 / 换电脑</b></td><td>✗ 不支持</td><td>✓ 输激活码即可找回</td></tr>'+
       '<tr><td><b>费用</b></td><td>¥0</td><td><b>'+esc(info.price||'29 元 / 180 天')+'</b></td></tr></table>';
     var contact=info.contact?'<p style="margin:4px 0;font-size:13.5px">微信号：<b>'+esc(info.contact)+'</b></p>':'';
+    var contactQr='<div class="qr-box" style="margin-top:8px"><img src="'+esc(info.contactQr||'/pay/contact_qr.png')+'" alt="老师微信二维码" onerror="this.parentNode.style.display=\'none\'"><div style="font-size:12px;color:#888;margin-top:4px">扫码添加老师微信领激活码</div></div>';
     body.innerHTML=rows+'<div class="pay-grid2">'+
-      '<div><div class="qr-box"><img src="'+esc(info.payQr||'/pay/pay_qr.png')+'" alt="微信收款码" onerror="this.style.display=\'none\';document.getElementById(\'xkPayMiss\').style.display=\'block\'"><div id="xkPayMiss" style="display:none;padding:24px 4px;font-size:12px;color:#888">收款码待上传<br>请放 public/pay/pay_qr.png</div></div>'+contact+
+      '<div><div class="qr-box"><img src="'+esc(info.payQr||'/pay/pay_qr.png')+'" alt="微信收款码" onerror="this.style.display=\'none\';document.getElementById(\'xkPayMiss\').style.display=\'block\'"><div id="xkPayMiss" style="display:none;padding:24px 4px;font-size:12px;color:#888">收款码待上传<br>请放 public/pay/pay_qr.png</div></div>'+contact+contactQr+
       '<p class="sub">① 微信扫码支付 '+esc(info.price||'')+'<br>② 联系老师发送付款截图，领取激活码<br>③ 在右侧输入激活码开通</p></div>'+
       '<div><label style="font-size:13px;font-weight:600">专业版激活码（开通 / 找回通用）</label>'+
-      '<input id="xkCode" placeholder="XK-XXXX-XXXX" style="width:100%;padding:10px 12px;border:1px solid var(--x-line2);border-radius:9px;margin:6px 0 10px;text-transform:uppercase;font-size:15px;box-sizing:border-box">'+
+      '<input id="xkCode" placeholder="XK-XXXX-XXXX-XXXX" style="width:100%;padding:10px 12px;border:1px solid var(--x-line2);border-radius:9px;margin:6px 0 10px;text-transform:uppercase;font-size:15px;box-sizing:border-box">'+
       '<div id="xkCodeErr" style="color:#c0392b;font-size:12.5px;min-height:20px"></div>'+
       '<button class="btn" id="xkRedeem" style="width:100%">开通 / 找回专业版</button>'+
       '<p class="sub" style="margin-top:10px">首次输入：开通新档案，<b>本次做题进度会自动带入云端</b>。<br>再次输入：直接找回该码对应的云端进度。</p></div></div>';
@@ -585,9 +656,26 @@ function renderProModal(){
         .then(function(r){return r.json()}).then(function(r){
           $('#xkRedeem').disabled=false;
           if(!r||!r.ok){$('#xkCodeErr').textContent=(r&&r.err)||'激活失败';return}
-          ID={sid:r.sid,name:r.name,cls:r.cls,tk:r.tk,pro:true,planUntil:r.planUntil};
-          try{localStorage.setItem('XK_IDENTITY',JSON.stringify(ID))}catch(e){}
-          closeProModal();toast(r.message||'已开通专业版');STATE=null;loadData();
+          if(r.needName){
+            body.innerHTML='<p>激活成功！进入前先设置一个<b>昵称</b>，老师后台会用它显示你的学习记录。</p>'+
+              '<label style="font-size:13px;font-weight:600">我的昵称</label>'+
+              '<input id="xmNickFirst" maxlength="16" placeholder="如：高一3班 小王" style="width:100%;padding:10px 12px;border:1px solid var(--x-line2);border-radius:9px;margin:6px 0 8px;font-size:15px;box-sizing:border-box">'+
+              '<div id="xmNickFirstErr" style="color:#c0392b;font-size:12.5px;min-height:20px"></div>'+
+              '<button class="btn" id="xmNickFirstBtn" style="width:100%">保存并进入</button>';
+            $('#xmNickFirst').focus();
+            $('#xmNickFirstBtn').onclick=function(){
+              var nm=$('#xmNickFirst').value.trim();
+              if(!nm){$('#xmNickFirstErr').textContent='请输入昵称（1~16 个字）';return}
+              $('#xmNickFirstBtn').disabled=true;$('#xmNickFirstErr').textContent='';
+              saveProNick(r.sid,r.tk,nm).then(function(rr){
+                $('#xmNickFirstBtn').disabled=false;
+                if(!rr||!rr.ok){$('#xmNickFirstErr').textContent=(rr&&rr.err)||'保存失败';return}
+                enterProIdentity(r,rr.name||nm);
+              }).catch(function(e){$('#xmNickFirstBtn').disabled=false;$('#xmNickFirstErr').textContent='网络异常：'+e.message});
+            };
+            return;
+          }
+          enterProIdentity(r);
         }).catch(function(e){$('#xkRedeem').disabled=false;$('#xkCodeErr').textContent='网络异常：'+e.message});
     };
   });

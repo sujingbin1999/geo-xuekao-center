@@ -41,7 +41,7 @@ function countMastered(st) {
   fs.copyFileSync(path.join(ROOT, 'data/private/roster.example.json'), path.join(tmp, 'private/roster.example.json'));
   const port = await getFreePort();
   const ADMIN = 'test-admin-key-xk';
-  const env = { ...process.env, PORT: String(port), GEO_DATA_DIR: tmp, DATA_DIR: tmp, DEMO_MODE: '1', ADMIN_KEY: ADMIN };
+  const env = { ...process.env, PORT: String(port), GEO_DATA_DIR: tmp, DATA_DIR: tmp, DEMO_MODE: '1', ADMIN_KEY: ADMIN, TEACHER_TOKEN: 'test-teacher-token' };
   function spawnSrv() {
     return cp.spawn(process.execPath, ['server.js'], { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] });
   }
@@ -87,6 +87,7 @@ function countMastered(st) {
     const gen = await req(port, 'POST', '/api/admin/pro', { action: 'generate', days: 180, count: 1, _h: { 'x-admin-key': ADMIN } });
     const code = gen.json.made[0];
     T('1f 在线生成学考中心激活码（XK- 前缀）', gen.status === 200 && /^XK-/.test(code), code);
+    T('1f2 激活码为 48 位熵格式 XK-XXXX-XXXX-XXXX', /^XK-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}$/.test(code), code);
 
     const act = (await req(port, 'POST', '/api/pro/login', { code, guestSid: g1.sid, guestTk: g1.tk })).json;
     T('1g 首次激活返回专业版身份并带入访客进度', act.ok && act.pro === true && act.sid.indexOf('p_') === 0 && act.firstActivate === true);
@@ -107,8 +108,32 @@ function countMastered(st) {
     const rec = (await req(port, 'POST', '/api/pro/login', { code })).json;
     T('2c 新设备只输激活码即可找回专业版进度（同 sid、firstActivate=false）',
       rec.ok && rec.sid === act.sid && rec.firstActivate === false);
+    T('2c1 首次激活返回 needName=true（引导设置昵称）', act.needName === true);
+    const badProf = await req(port, 'POST', '/api/pro/profile', { sid: act.sid, tk: 'bad-token', name: '小明' });
+    T('2c2 昵称接口拒绝错误凭证（401）', badProf.status === 401);
+    const prof = await req(port, 'POST', '/api/pro/profile', { sid: act.sid, tk: act.tk, name: '高一3班 小王' });
+    T('2c3 专业版设置自定义昵称成功', prof.json.ok === true && prof.json.name === '高一3班 小王');
+    const rec2 = (await req(port, 'POST', '/api/pro/login', { code })).json;
+    T('2c4 二次找回返回自定义昵称且 needName=false', rec2.name === '高一3班 小王' && rec2.needName === false, rec2.name);
+    const sumNo = await req(port, 'GET', '/api/teacher/summary');
+    T('2c5 教师学习记录接口未带口令被拒（403）', sumNo.status === 403);
+    const sum = await req(port, 'GET', '/api/teacher/summary?token=test-teacher-token');
+    const psRec = (sum.json.proStudents || []).find((x) => x.sid === act.sid);
+    T('2c6 教师概览含专业版学员学习过程记录（昵称/作答/掌握）',
+      sum.json.ok === true && !!psRec && psRec.name === '高一3班 小王' && (psRec.attempts >= 1 || psRec.mastered + psRec.learning >= 1),
+      psRec ? JSON.stringify(psRec) : 'missing');
     const info = (await req(port, 'GET', '/api/pro/info')).json;
     T('2d 公开专业版信息接口正常', info.ok && !!info.price && !!info.payQr);
+    const trR = await fetch('http://127.0.0.1:' + port + '/teacher.html');
+    const trHtml = await trR.text();
+    T('2d1 教师后台页面 /teacher.html 可访问（含专业版学员学习记录面板）', trR.status === 200 && /教师后台/.test(trHtml) && /tPro/.test(trHtml) && /teacher\/summary/.test(trHtml));
+    /* 激活码接口防爆破：连续输错 20 次后触发限流 */
+    let limited = false;
+    for (let i = 0; i < 25; i++) {
+      const r = await req(port, 'POST', '/api/pro/login', { code: 'XK-0000-0000-0000' });
+      if (r.status === 429) { limited = true; break; }
+    }
+    T('2e 连续输错激活码触发限流（429）', limited);
   } finally {
     srv.kill();
     fs.rmSync(tmp, { recursive: true, force: true });

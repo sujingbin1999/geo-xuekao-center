@@ -75,6 +75,7 @@ loadStore('review', REVIEW_FILE);
 
 /* 访客（g_ 前缀）的复习记录只保留在内存中，落盘/SQLite 时一律过滤，确保刷新即清零且绝不写进数据库 */
 function isGuestSid(sid) { return typeof sid === 'string' && sid.indexOf('g_') === 0; }
+function isProSid(sid) { return typeof sid === 'string' && sid.indexOf('p_') === 0; }
 function persistReview() {
   const out = {};
   for (const k of Object.keys(MEM.review)) {
@@ -153,7 +154,7 @@ function loginWithProCode(rawCode, guestSid, guestTk) {
     status: 200,
     body: {
       ok: true, sid: u.sid, name: u.name, cls: '专业版', tk: sign(u.sid), pro: true, plan: 'pro', planUntil: u.planUntil,
-      firstActivate,
+      firstActivate, needName: !u.name || u.name === '专业版学员',
       message: firstActivate ? '已开通专业版（' + (c.days || 180) + ' 天），云端进度已开始保存' : '已找回你的专业版进度（有效期至 ' + new Date(u.planUntil).toLocaleDateString('zh-CN') + '）',
     },
   };
@@ -406,6 +407,26 @@ function loginLimited(ip) {
   if (LOGIN_HITS.size > 5000) LOGIN_HITS.clear();
   return rec.n > 40;
 }
+/* 激活码接口防爆破：同一来源每分钟失败超过 20 次暂时拒绝（成功不计数，避免误伤正常开通） */
+const PRO_FAIL = new Map();
+function proLoginBlocked(ip) {
+  const r = PRO_FAIL.get(ip);
+  return !!(r && r.until > Date.now() && r.n >= 20);
+}
+function proLoginFail(ip) {
+  const now = Date.now();
+  let r = PRO_FAIL.get(ip);
+  if (!r || r.until < now) r = { n: 0, until: now + 60000 };
+  r.n += 1;
+  PRO_FAIL.set(ip, r);
+  if (PRO_FAIL.size > 5000) PRO_FAIL.clear();
+}
+/* 管理密钥常量时间比对，避免计时侧信道 */
+function adminKeyOk(req) {
+  const got = Buffer.from(String(req.headers['x-admin-key'] || ''), 'utf8');
+  const want = Buffer.from(ADMIN_KEY, 'utf8');
+  return got.length === want.length && crypto.timingSafeEqual(got, want);
+}
 
 /* ═══════════════ 自动备份（每日一份，保留 30 天） ═══════════════ */
 let __lastBackupDay = '';
@@ -466,12 +487,28 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, { ok: true, sid, name: '体验访客', cls: '在线体验', tk: sign(sid), guest: true });
   }
   if (req.method === 'POST' && p === '/api/pro/login') {
+    if (proLoginBlocked(ip)) return sendJson(res, 429, { ok: false, err: '激活码尝试过于频繁，请 1 分钟后再试' });
     const d = await readBody(req);
     const r = loginWithProCode(d.code, norm(d.guestSid), String(d.guestTk || ''));
+    if (r.status !== 200) proLoginFail(ip);
     return sendJson(res, r.status, r.body);
   }
+  if (req.method === 'POST' && p === '/api/pro/profile') {
+    const d = await readBody(req);
+    const sid = norm(d.sid);
+    if (!isProSid(sid) || !verifyToken(sid, d.tk)) return sendJson(res, 401, { ok: false, err: '请先用激活码登录专业版' });
+    const ps = loadProStore();
+    const u = ps.users[sid];
+    if (!u) return sendJson(res, 404, { ok: false, err: '专业版档案不存在' });
+    if (u.planUntil && u.planUntil < Date.now()) return sendJson(res, 403, { ok: false, err: '专业版已到期，请联系老师续期' });
+    const nm = String(d.name || '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 16);
+    if (!nm) return sendJson(res, 400, { ok: false, err: '请输入昵称（1~16 个字）' });
+    u.name = nm;
+    saveProStore(ps);
+    return sendJson(res, 200, { ok: true, sid, name: nm });
+  }
   if (req.method === 'POST' && p === '/api/admin/pro') {
-    if (!ADMIN_KEY || String(req.headers['x-admin-key'] || '') !== ADMIN_KEY) {
+    if (!ADMIN_KEY || !adminKeyOk(req)) {
       return sendJson(res, 403, { ok: false, err: '未配置管理密钥或密钥不正确（服务端需设置环境变量 ADMIN_KEY）' });
     }
     const d = await readBody(req);
@@ -481,8 +518,8 @@ const server = http.createServer(async (req, res) => {
       const ps = loadProStore();
       const made = [];
       for (let i = 0; i < count; i++) {
-        const raw = crypto.randomBytes(4).toString('hex').toUpperCase();
-        const code = 'XK-' + raw.slice(0, 4) + '-' + raw.slice(4, 8);
+        const raw = crypto.randomBytes(6).toString('hex').toUpperCase();
+        const code = 'XK-' + raw.slice(0, 4) + '-' + raw.slice(4, 8) + '-' + raw.slice(8, 12);
         ps.codes[code] = { days, createdAt: Date.now(), usedBy: null, usedAt: null };
         made.push(code);
       }
@@ -623,7 +660,30 @@ const server = http.createServer(async (req, res) => {
       if (mastered + learning > 0) students.push({ sid, name: stu.name, cls: stu.cls, mastered, learning, total: POINT_BY_K.size });
     });
     students.sort((a, b) => b.mastered - a.mastered);
-    return sendJson(res, 200, { ok: true, roster: ROSTER_COUNT, activeLearners: students.length, points, students });
+    /* 专业版学员（激活码用户）的学习过程记录：按 p_ 前缀从复习表聚合 */
+    const proStudents = Object.values(loadProStore().users || {}).map((u) => {
+      let mastered = 0, learning = 0, attempts = 0, right = 0, lastTs = 0;
+      const sk = u.sid + '|__streak';
+      const streakRec = MEM.review[sk] || null;
+      Object.keys(MEM.review).forEach((k) => {
+        if (k.indexOf(u.sid + '|') !== 0 || k === sk) return;
+        const rec = MEM.review[k];
+        if (!rec || !rec.total) return;
+        attempts += rec.total || 0;
+        right += rec.right || 0;
+        if ((rec.lastTs || 0) > lastTs) lastTs = rec.lastTs;
+        const kp = k.slice((u.sid + '|').length);
+        const point = POINT_BY_K.get(kp);
+        const need = point ? (LEVEL_NEED[point.point.level] || 2) : 2;
+        if (rec.total >= need && (rec.reps || 0) >= need && rec.lastOk) mastered += 1; else learning += 1;
+      });
+      return {
+        sid: u.sid, name: u.name || '专业版学员', createdAt: u.createdAt || 0, planUntil: u.planUntil || 0,
+        mastered, learning, attempts, right, accuracy: attempts ? Math.round((right / attempts) * 100) : null,
+        streak: streakRec ? (streakRec.days || 0) : 0, lastActive: lastTs || u.createdAt || 0,
+      };
+    }).sort((a, b) => (b.lastActive || 0) - (a.lastActive || 0));
+    return sendJson(res, 200, { ok: true, roster: ROSTER_COUNT, activeLearners: students.length, points, students, proStudents });
   }
 
   /* ── 教师端：导出 CSV（可选 ?mask=1 脱敏） ── */
