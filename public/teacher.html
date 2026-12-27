@@ -47,6 +47,25 @@ a.back{color:var(--acc);text-decoration:none;font-size:13px}
     <div class="kpis" id="kpis"></div>
   </div>
 
+
+  <div class="card" id="codeGenCard">
+    <h2>🎟️ 专业版激活码生成</h2>
+    <div class="sub">填管理密钥，点一下生成永久激活码发给买家；有效期填 0 表示永久。</div>
+    <div class="row" style="margin-top:10px;align-items:flex-end">
+      <div style="flex:1 1 220px"><div class="muted" style="margin-bottom:4px">管理密钥（ADMIN_KEY）</div>
+        <input id="adKey" type="password" placeholder="见 专业版运营配置.local.md" style="width:100%"></div>
+      <div style="flex:0 0 130px"><div class="muted" style="margin-bottom:4px">天数（0=永久）</div>
+        <input id="adDays" type="number" value="0" min="0" max="3650" style="width:100%"></div>
+      <div style="flex:0 0 100px"><div class="muted" style="margin-bottom:4px">数量</div>
+        <input id="adCount" type="number" value="5" min="1" max="200" style="width:100%"></div>
+      <button id="adGen">生成激活码</button>
+      <button class="ghost" id="adList">查看全部码</button>
+    </div>
+    <div class="msg" id="adMsg"></div>
+    <div id="adMade" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px"></div>
+    <div class="tbl-wrap" id="adTblWrap" style="display:none"><table id="tCodes"></table></div>
+  </div>
+
   <div class="card" id="proCard" style="display:none">
     <h2>专业版学员 · 学习过程记录</h2>
     <div class="sub">按最近活跃排序；数据来自云端存档（专业版长期保存，访客进度不落盘故不在统计内）。</div>
@@ -65,6 +84,20 @@ a.back{color:var(--acc);text-decoration:none;font-size:13px}
 </div>
 <script>
 'use strict';
+/* 在线版网关校验 sharecode：所有 fetch 自动带上地址栏中的 sharecode 参数 */
+(function () {
+  var _fetch = window.fetch;
+  window.fetch = function (input, init) {
+    var u = typeof input === 'string' ? input : (input && input.url) || '';
+    var m = String(location.search || '').match(/[?&]sharecode=[^&]+/);
+    if (u.charAt(0) === '/' && m && u.indexOf('sharecode=') < 0) {
+      var sc = m[0].replace(/^&/, '?');
+      u += (u.indexOf('?') < 0 ? sc : sc.replace('?', '&'));
+      input = typeof input === 'string' ? u : new Request(u, input);
+    }
+    return _fetch.call(this, input, init);
+  };
+})();
 var KEY='XK_TEACHER_TOKEN';
 function $(s){return document.querySelector(s)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -125,6 +158,43 @@ function render(j){
 }
 $('#btnLoad').onclick=load;
 $('#btnRefresh').onclick=load;
+
+function adCall(body) {
+  var key = ($('#adKey').value || '').trim();
+  if (!key) { $('#adMsg').textContent = '请先填写管理密钥（见 GitHub发布/专业版运营配置.local.md）'; return Promise.reject(new Error('缺少管理密钥')); }
+  var q = location.search || '';
+  return fetch('/api/admin/pro' + (q ? q + '&' : '?') + '_=' + Date.now(), {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-key': key }, body: JSON.stringify(body)
+  }).then(function (r) { return r.json().then(function (j) { if (!r.ok || j.ok === false) throw new Error(j.err || j.error || ('HTTP ' + r.status)); return j; }); });
+}
+function adRenderCodes(list) {
+  var h = '<tr><th>激活码</th><th>有效期</th><th>状态</th><th>激活时间</th><th>到期日</th></tr>';
+  (list || []).forEach(function (x) {
+    h += '<tr><td><b>' + esc(x.code) + '</b></td><td>' + (x.days > 0 ? x.days + ' 天' : '永久') + '</td><td>' + (x.activated ? '已激活' : '未激活') + '</td><td>' + (x.usedAt ? fmt(x.usedAt) : '—') + '</td><td>' + (x.planUntil ? fmtD(x.planUntil) : (x.activated ? '永久' : '—')) + '</td></tr>';
+  });
+  $('#tCodes').innerHTML = h; $('#adTblWrap').style.display = 'block';
+}
+try { $('#adKey').value = sessionStorage.getItem('XK_ADMIN_KEY') || ''; } catch (e) {}
+$('#adGen').onclick = function () {
+  var days = Number($('#adDays').value) || 0, count = Number($('#adCount').value) || 5;
+  $('#adMsg').textContent = '生成中…'; $('#adGen').disabled = true;
+  adCall({ action: 'generate', days: days, count: count }).then(function (j) {
+    $('#adGen').disabled = false;
+    $('#adMsg').textContent = '已生成 ' + j.made.length + ' 个' + (days > 0 ? days + ' 天' : '永久') + '激活码（点击即可复制）';
+    try { sessionStorage.setItem('XK_ADMIN_KEY', ($('#adKey').value || '').trim()); } catch (e) {}
+    $('#adMade').innerHTML = (j.made || []).map(function (c) { return '<span data-c="' + esc(c) + '" style="padding:5px 12px;border:1px solid #16a34a;background:#ecfdf3;color:#15803d;border-radius:8px;font-family:ui-monospace,monospace;font-size:13px;cursor:pointer">' + esc(c) + '</span>'; }).join('');
+    $('#adMade').querySelectorAll('[data-c]').forEach(function (el) {
+      el.onclick = function () { var c = el.getAttribute('data-c'); try { navigator.clipboard.writeText(c); el.textContent = c + ' ✓已复制'; } catch (e) {} };
+    });
+    return adCall({ action: 'list' });
+  }).then(function (j) { adRenderCodes(j.list); }).catch(function (e) { $('#adGen').disabled = false; $('#adMsg').textContent = '生成失败：' + e.message; });
+};
+$('#adList').onclick = function () {
+  $('#adMsg').textContent = '';
+  adCall({ action: 'list' }).then(function (j) { adRenderCodes(j.list); try { sessionStorage.setItem('XK_ADMIN_KEY', ($('#adKey').value || '').trim()); } catch (e) {} })
+    .catch(function (e) { $('#adMsg').textContent = '查询失败：' + e.message; });
+};
+
 $('#tok').onkeydown=function(e){if(e.key==='Enter')load()};
 (function(){try{var t=sessionStorage.getItem(KEY);if(t){$('#tok').value=t;load()}}catch(e){}})();
 </script>

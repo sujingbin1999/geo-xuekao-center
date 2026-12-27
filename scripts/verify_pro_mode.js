@@ -126,7 +126,7 @@ function countMastered(st) {
     T('2d 公开专业版信息接口正常', info.ok && !!info.price && !!info.payQr);
     const trR = await fetch('http://127.0.0.1:' + port + '/teacher.html');
     const trHtml = await trR.text();
-    T('2d1 教师后台页面 /teacher.html 可访问（含专业版学员学习记录面板）', trR.status === 200 && /教师后台/.test(trHtml) && /tPro/.test(trHtml) && /teacher\/summary/.test(trHtml));
+    T('2d1 教师后台页面 /teacher.html 可访问（含永久激活码生成与学习记录面板）', trR.status === 200 && /教师后台/.test(trHtml) && /tPro/.test(trHtml) && /teacher\/summary/.test(trHtml) && /adGen/.test(trHtml) && /codeGenCard/.test(trHtml));
     const genP = await req(port, 'POST', '/api/admin/pro', { action: 'generate', days: 0, count: 1, _h: { 'x-admin-key': ADMIN } });
     const codeP = genP.json.made[0];
     const actP = (await req(port, 'POST', '/api/pro/login', { code: codeP })).json;
