@@ -8,7 +8,7 @@
 浏览器 public/index.html
    │  ① POST /api/login            → 名单校验 → HMAC 令牌 tk
    │  ② GET  /api/xuekao/map       → 考点地图（无 ans/why）
-   │  ③ GET  /api/xuekao/state     → 40 考点状态（由 review 表实时推导）
+   │  ③ GET  /api/xuekao/state     → 35 考点状态（由 review 表实时推导）
    │  ④ POST /api/kp/check         → 服务端判分 → 更新 review 表 → 返回 ans/why/next
    │  ⑤ GET  /api/figures|figure/guide → 图表列表 / 原理与重点讲解
    │  ⑥ POST /api/figure/check     → 本步得分 + 参考答案

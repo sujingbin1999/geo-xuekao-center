@@ -56,8 +56,8 @@
 }
 ```
 
-- 本仓库只收录 `confidence=high` 且带非空 `cap` 的 95 张图；`public/figs/` 同时包含学考题图，共 103 个文件（8.2 MB）。
-- 图表专项的讲解与重点来自 `content/figure_guide.json`（39 个主题，覆盖全部 95 张图），由图注归类后人工编写「原理与形成过程」与 2~3 个地理重点；**不再把图注按标点切分当要点**，因此教材出处、图名、方向、图号等元信息不会出现在要点或未覆盖提示中。可用 `node scripts/build_figure_guide.js --check` 校验全覆盖。
+- 本仓库只收录 `confidence=high` 且带非空 `cap` 的 94 张图；`public/figs/` 同时包含真题等题图，共 177 个文件（15.1 MB）。
+- 图表专项的讲解与重点来自 `content/figure_guide.json`（39 个主题，覆盖全部 94 张图），由图注归类后人工编写「原理与形成过程」与 2~3 个地理重点；**不再把图注按标点切分当要点**，因此教材出处、图名、方向、图号等元信息不会出现在要点或未覆盖提示中。可用 `node scripts/build_figure_guide.js --check` 校验全覆盖。
 
 ## 3. 数据库 `data/xuekao.db`
 

@@ -26,7 +26,7 @@ node scripts/verify_xuekao_center.js   # 必须 27/27 PASS
 ## 可以贡献的方向
 
 - 新增考点 / 题目 / 图表（遵循 `docs/DATA.md` 的格式，题目须来自教材或真题，标注来源）
-- 读图三步的评分要点优化（目前要点直接切自图注，规则在 `server.js` 的 `/api/figure/check`）
+- 图表专项「看原理·抓重点」的评分要点优化（规则在 `server.js` 的 `/api/figure/check` 与 `content/figure_guide.json`）
 - 无障碍改进（键盘操作、对比度、读屏器朗读顺序）
 - 教师端统计视图（只读、不增加学生端负担）
 - 文档、部署脚本（systemd / Docker / 宝塔 / 1Panel）

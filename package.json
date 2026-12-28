@@ -2,7 +2,7 @@
   "name": "geo-xuekao-center",
   "version": "1.0.0",
   "private": false,
-  "description": "地球秘境 · 学考中心：高一地理学业水平合格考自主过关（40 考点 · 140 题 · 图表专项读图三步 · 间隔复习）",
+  "description": "地球秘境 · 学考中心：高一地理学业水平合格考自主过关（35 考点 · 120 题 · 94 张带图注图表 · 图表专项·看原理·抓重点 · 间隔复习）",
   "main": "server.js",
   "license": "MIT",
   "keywords": ["geography", "education", "xuekao", "spaced-repetition", "nodejs"],

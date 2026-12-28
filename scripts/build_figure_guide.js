@@ -192,7 +192,7 @@ const TOPICS = [
     srcs: ['/figs/u52/45_6523d9.jpg'] },
 ];
 
-/* ── 校验：95 张图全覆盖、无重复、无遗漏、keys 不含出处/方向元信息 ── */
+/* ── 校验：94 张图全覆盖、无重复、无遗漏、keys 不含出处/方向元信息 ── */
 const META_BAD = /湘教版|必修一|W—E|W-E|图\s*[12]|教材|自绘|方向|位置示意|平面图|航拍|照片|景观图/;
 const allSrcs = IDX.items.map((x) => x.src);
 const used = [];
