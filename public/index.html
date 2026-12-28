@@ -190,6 +190,8 @@ header.top a.back{background:rgba(255,255,255,.14);border:1px solid rgba(255,255
 .rq .opt{display:flex;align-items:flex-start;gap:9px;padding:8px 11px;border:1px solid var(--x-line);border-radius:9px;background:var(--x-surface2);cursor:pointer;font-size:14px;line-height:1.6}
 .rq .opt input{margin-top:4px;accent-color:var(--x-brand)}
 .rq .opt.sel{border-color:var(--x-brand);background:rgba(95,125,149,.1)}
+.rq .opt .optimg{display:block;max-width:100%;max-height:150px;margin:6px 0 2px;border:1px solid var(--x-line);border-radius:6px;background:#fff}
+.rq .optwrap{display:flex;flex-direction:column;gap:4px}
 .rq .blank-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0;padding:9px 11px;border-radius:9px;background:var(--x-surface2);border:1px solid var(--x-line);font-size:13.5px}
 .rq .blank-row .blab{font-size:11.5px;color:var(--x-ink3);background:var(--x-surface);border:1px solid var(--x-line2);border-radius:6px;padding:1px 6px}
 .rq .blank-row input{flex:1 1 180px;min-width:120px;padding:7px 10px;border:1px solid var(--x-line2);border-radius:7px;background:var(--x-surface);color:var(--x-ink);font-size:14px}
@@ -625,8 +627,10 @@ function renderRealPaper(){
     if(q.options && q.options.length){
       h+='<div class="opts">';
       q.options.forEach(function(op,i){
+        var oi=(q.optImgs||[])[i];
         h+='<label class="opt" data-q="'+esc(q.id)+'" data-i="'+i+'"><input type="'+(q.type==='single'?'radio':'checkbox')+'" name="q_'+esc(q.id)+'" value="'+i+'">'+
-          '<span><b>'+'ABCD'[i]+'．</b>'+esc(op)+'</span></label>';
+          '<span class="optwrap"><span><b>'+'ABCD'[i]+'．</b>'+esc(op)+'</span>'+
+          (oi?'<img class="optimg" src="'+esc(oi)+'" alt="选项 '+('ABCD'[i])+'" data-zoom="'+esc(oi)+'">':'')+'</span></label>';
       });
       h+='</div>';
     } else if(q.blanks && q.blanks.length){
@@ -718,6 +722,21 @@ function ansLabel(q){
   if(q.type==='blank') return '';
   return (q.ans||[]).map(function(i){return 'ABCD'[i]}).join('');
 }
+function optText(q,i){
+  if(!q||!q.options||!q.options[i])return '';
+  var t=String(q.options[i]).trim();
+  return t&&t!=='ABCD'[i]&&!/^图\s*[A-D]$/.test(t)?'（'+t+'）':'';
+}
+function ansFull(q,ans){
+  if(q.type==='blank')return '';
+  return (ans||q.ans||[]).map(function(i){return 'ABCD'[i]+optText(q,i)}).join('、');
+}
+function userFull(q){
+  if(q.type==='blank')return '';
+  var a=REAL_ANS[q.id];
+  if(q.type==='single')return (a===undefined||a===null||a===-1)?'未作答':'ABCD'[a]+optText(q,a);
+  return (a&&a.length)?a.map(function(i){return 'ABCD'[i]+optText(q,i)}).join('、'):'未作答';
+}
 function userLabel(q){
   if(q.type==='blank') return '';
   var a=REAL_ANS[q.id];
@@ -766,7 +785,8 @@ function renderRealResult(res,saved){
           '<span class="muted">参考：'+esc((b.accept||[]).join(' / '))+(b.why?' · '+esc(b.why):'')+'</span></div>';
       });
     } else {
-      h+='<div class="'+(d.correct?'ans-line':'miss-line')+'">你的答案：<b>'+esc(userLabel(d))+'</b> · 正确答案：<b>'+esc(ansLabel(d))+'</b>'+
+      var srcQ=REAL_EXAM&&REAL_EXAM.questions?REAL_EXAM.questions.filter(function(x){return x.id===d.id})[0]:null;
+      h+='<div class="'+(d.correct?'ans-line':'miss-line')+'">你的答案：<b>'+esc(userFull(srcQ||d))+'</b> · 正确答案：<b>'+esc(ansFull(srcQ||d,d.ans))+'</b>'+
         (d.why?' · '+esc(d.why):'')+'</div>';
     }
     h+='<div class="muted" style="margin-top:6px"><b>要掌握的内容：</b>'+esc(d.master||'')+'</div></div></details>';

@@ -150,6 +150,21 @@ function countMastered(st) {
       }
     }
     T('3c 105 题全部配图文件存在且路径准确', figOk, '缺失=' + figMissing);
+    let optOk = true, optBad = [], optImgMissing = 0;
+    for (const y of Object.keys(bank)) {
+      const ex = y === '2022' ? ex22 : (await req(port, 'GET', '/api/real/exam?year=' + y)).json.exam;
+      for (const q of ex.questions) {
+        if (q.type === 'blank') continue;
+        if (!q.options || q.options.length !== 4 || q.options.some((o) => !o || String(o).trim().length < 1
+            || (!q.optImgs || !q.optImgs.length) && ['A', 'B', 'C', 'D'].indexOf(String(o).trim()) >= 0)) {
+          optOk = false; optBad.push(q.id + ':' + JSON.stringify(q.options));
+        }
+        for (const f of (q.optImgs || [])) {
+          if (!fs.existsSync(path.join(ROOT, 'public', f))) { optOk = false; optImgMissing++; }
+        }
+      }
+    }
+    T('3c2 97 道选择题均有具体选项内容，图形选项图完整', optOk, '异常=' + JSON.stringify(optBad) + ' 缺图=' + optImgMissing);
     function perfectAnswers(year) {
       const ans = {};
       for (const q of bank[year].questions) {

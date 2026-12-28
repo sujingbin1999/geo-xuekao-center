@@ -472,7 +472,7 @@ function publicRealExam(year) {
     note: src.note || '', sections: src.sections,
     questions: src.questions.map((q) => ({
       id: q.id, no: q.no, type: q.type, score: q.score, stem: q.stem,
-      material: q.material || '', options: q.options || [], figs: q.figs || [],
+      material: q.material || '', options: q.options || [], optImgs: q.optImgs || [], figs: q.figs || [],
       blanks: q.blanks ? q.blanks.map((b) => ({
         id: b.label, label: b.label, before: b.before || '', after: b.after || '', score: b.score,
       })) : undefined,
