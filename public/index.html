@@ -331,7 +331,7 @@ function renderHome(){
   $('#startWeak').onclick=function(){startTask('weak')};
   $('#openFig').onclick=function(){renderFigureHome()};
   $('#openReal').onclick=function(){renderRealHome()};
-  $('#openWhole').onclick=function(){location.href='/exam.html'};
+  $('#openWhole').onclick=function(){var sc=new URLSearchParams(location.search).get('sharecode');location.href='/exam.html'+(sc?'?sharecode='+encodeURIComponent(sc):'')};
   Array.prototype.forEach.call(document.querySelectorAll('.kp'),function(el){
     el.onclick=function(){openPoint(el.dataset.k)};
   });
@@ -916,7 +916,7 @@ function loadData(){
 function startGuest(){
   fetch('/api/auth/guest',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})
     .then(function(r){return r.json()}).then(function(r){
-      if(r&&r.ok&&r.sid){ID={sid:r.sid,name:r.name,cls:r.cls,tk:r.tk,guest:true};STATE=null;loadData()}
+      if(r&&r.ok&&r.sid){ID={sid:r.sid,name:r.name,cls:r.cls,tk:r.tk,guest:true};try{sessionStorage.setItem('XK_GUEST',JSON.stringify(ID))}catch(e){}STATE=null;loadData()}
       else renderLogin();
     }).catch(function(){renderLogin()});
 }

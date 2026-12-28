@@ -202,7 +202,7 @@ function showResult(p,r){
 }
 
 function boot(){
-  try{ID=JSON.parse(localStorage.getItem('XK_IDENTITY')||localStorage.getItem('ZZ_IDENTITY')||'null')}catch(e){ID=null}
+  try{ID=JSON.parse(localStorage.getItem('XK_IDENTITY')||localStorage.getItem('ZZ_IDENTITY')||sessionStorage.getItem('XK_GUEST')||'null')}catch(e){ID=null}
   if(!ID||!ID.sid||!ID.tk){location.href='/';return}
   var pid=qparam('paper');
   if(pid)renderPaper(pid);else renderList();
