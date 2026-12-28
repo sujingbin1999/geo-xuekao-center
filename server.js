@@ -916,6 +916,7 @@ const server = http.createServer(async (req, res) => {
     return send(res, 200, svg, 'image/svg+xml');
   }
   let rel = p === '/' ? '/index.html' : p;
+  if (rel === '/pro' || rel === '/pro_admin' || rel === '/pro_admin/') rel = '/pro_admin.html';
   const abs = path.join(PUBLIC_DIR, rel);
   if (!abs.startsWith(PUBLIC_DIR) || !fs.existsSync(abs) || fs.statSync(abs).isDirectory()) {
     return send(res, 404, 'not found: ' + rel, MIME['.json']);
