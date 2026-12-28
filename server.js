@@ -667,6 +667,17 @@ const server = http.createServer(async (req, res) => {
       });
       return sendJson(res, 200, { ok: true, total: list.length, list });
     }
+    if (d.action === 'delete') {
+      const code = String(d.code || '').trim().toUpperCase();
+      if (!code) return sendJson(res, 400, { ok: false, err: '缺少激活码' });
+      const ps = loadProStore();
+      if (!ps.codes[code]) return sendJson(res, 404, { ok: false, err: '激活码不存在' });
+      const usedBy = ps.codes[code].usedBy;
+      delete ps.codes[code];
+      if (usedBy) delete ps.users[usedBy];
+      saveProStore(ps);
+      return sendJson(res, 200, { ok: true, code, total: Object.keys(ps.codes).length });
+    }
     if (d.action === 'export') {
       const ps = loadProStore();
       const review = {};
