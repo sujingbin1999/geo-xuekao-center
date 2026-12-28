@@ -50,9 +50,9 @@ a.back{color:var(--acc);text-decoration:none;font-size:13px}
 
   <div class="card" id="codeGenCard">
     <h2>🎟️ 专业版激活码生成</h2>
-    <div class="sub">填管理密钥，点一下生成永久激活码发给买家；有效期填 0 表示永久。</div>
+    <div class="sub">填发码密码，点一下生成永久激活码发给买家；有效期填 0 表示永久。</div>
     <div class="row" style="margin-top:10px;align-items:flex-end">
-      <div style="flex:1 1 220px"><div class="muted" style="margin-bottom:4px">管理密钥（ADMIN_KEY）</div>
+      <div style="flex:1 1 220px"><div class="muted" style="margin-bottom:4px">发码密码（管理密钥）</div>
         <input id="adKey" type="password" placeholder="见 专业版运营配置.local.md" style="width:100%"></div>
       <div style="flex:0 0 130px"><div class="muted" style="margin-bottom:4px">天数（0=永久）</div>
         <input id="adDays" type="number" value="0" min="0" max="3650" style="width:100%"></div>
@@ -162,7 +162,7 @@ $('#btnRefresh').onclick=load;
 
 function adCall(body) {
   var key = ($('#adKey').value || '').trim();
-  if (!key) { $('#adMsg').textContent = '请先填写管理密钥（见 GitHub发布/专业版运营配置.local.md）'; return Promise.reject(new Error('缺少管理密钥')); }
+  if (!key) { $('#adMsg').textContent = '请先填写发码密码（见本地专业版运营配置）'; return Promise.reject(new Error('缺少发码密码')); }
   var q = location.search || '';
   return fetch('/api/admin/pro' + (q ? q + '&' : '?') + '_=' + Date.now(), {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-key': key }, body: JSON.stringify(body)
