@@ -78,7 +78,7 @@ a.back{color:var(--acc);text-decoration:none;font-size:13px}
   </div>
 
   <div class="card" id="ptCard" style="display:none">
-    <h2>40 个考点逐点过关情况</h2>
+    <h2 id="ptTitle">考点逐点过关情况</h2>
     <div class="tbl-wrap"><table id="tPt"></table></div>
   </div>
 </div>
@@ -118,6 +118,7 @@ function load(){
 }
 function render(j){
   var list=j.proStudents||[];
+  if($('#ptTitle'))$('#ptTitle').textContent=(j.points||[]).length+' 个考点逐点过关情况';
   var active7=list.filter(function(x){return x.lastActive&&Date.now()-x.lastActive<7*86400000}).length;
   var withAcc=list.filter(function(x){return x.accuracy!=null});
   var avgAcc=withAcc.length?Math.round(withAcc.reduce(function(a,x){return a+x.accuracy},0)/withAcc.length):null;

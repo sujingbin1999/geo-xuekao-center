@@ -469,7 +469,7 @@ function publicRealExam(year) {
   if (!src) return null;
   return {
     year: String(year), title: src.title, total: src.total, duration: src.duration,
-    sections: src.sections,
+    note: src.note || '', sections: src.sections,
     questions: src.questions.map((q) => ({
       id: q.id, no: q.no, type: q.type, score: q.score, stem: q.stem,
       material: q.material || '', options: q.options || [], figs: q.figs || [],

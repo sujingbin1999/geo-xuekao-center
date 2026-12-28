@@ -137,9 +137,9 @@ function countMastered(st) {
     /* ── 真题测试栏目验收 ── */
     const years = (await req(port, 'GET', '/api/real/exam')).json;
     const totalQ = (years.years || []).reduce((n, y) => n + y.questionCount, 0);
-    T('3a 近年真题列表含 2022—2025 共 4 套、107 题', years.ok === true && years.years.length === 4 && totalQ === 107, '题数=' + totalQ);
+    T('3a 近年真题列表含 2022—2025 共 4 套、105 题', years.ok === true && years.years.length === 4 && totalQ === 105, '题数=' + totalQ);
     const ex22 = (await req(port, 'GET', '/api/real/exam?year=2022')).json.exam;
-    T('3b 试卷接口不下发答案与填空得分点', ex22 && ex22.questions.length === 28 && !JSON.stringify(ex22).includes('"ans"') && !JSON.stringify(ex22).includes('"accept"'));
+    T('3b 试卷接口不下发答案与填空得分点', ex22 && ex22.questions.length === 26 && !JSON.stringify(ex22).includes('"ans"') && !JSON.stringify(ex22).includes('"accept"'));
     const bank = JSON.parse(fs.readFileSync(path.join(ROOT, 'content/real_exam_bank.json'), 'utf8')).years;
     let figOk = true, figMissing = 0;
     for (const y of Object.keys(bank)) {
@@ -149,7 +149,7 @@ function countMastered(st) {
         }
       }
     }
-    T('3c 107 题全部配图文件存在且路径准确', figOk, '缺失=' + figMissing);
+    T('3c 105 题全部配图文件存在且路径准确', figOk, '缺失=' + figMissing);
     function perfectAnswers(year) {
       const ans = {};
       for (const q of bank[year].questions) {
@@ -162,9 +162,9 @@ function countMastered(st) {
     let allPerfect = true;
     for (const y of ['2022', '2023', '2024', '2025']) {
       const r = (await req(port, 'POST', '/api/real/submit', { sid: g2.sid, tk: g2.tk, year: y, answers: perfectAnswers(y) })).json;
-      if (!r.ok || r.result.score !== 100 || r.result.total !== 100) allPerfect = false;
+      if (!r.ok || r.result.score !== r.result.total) allPerfect = false;
     }
-    T('3d 四年真题按官方答案提交均得 100 分', allPerfect);
+    T('3d 四年真题按官方答案提交均得满分', allPerfect);
     const part = (await req(port, 'POST', '/api/real/submit', {
       sid: g2.sid, tk: g2.tk, year: '2022',
       answers: { '2022-1': 0, '2022-21': [1], '2022-27': { '27(1)-1': '京津冀' } },

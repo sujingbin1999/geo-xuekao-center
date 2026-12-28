@@ -81,7 +81,7 @@ async function waitUp(port, child) {
     const h = await waitUp(port, child);
     const health = await req(port, 'GET', '/api/health');
     const hj = health.json || {};
-    T('1a /api/health 正常：40 考点 / 140 题 / 95 图 / 2 人名单', hj.ok === true && hj.points === 40 && hj.questions === 140 && hj.figures === 95 && hj.roster === 2, JSON.stringify({ points: hj.points, questions: hj.questions, figures: hj.figures, roster: hj.roster, store: hj.store }));
+    T('1a /api/health 正常：35 考点 / 120 题 / 94 图 / 2 人名单', hj.ok === true && hj.points === 35 && hj.questions === 120 && hj.figures === 94 && hj.roster === 2, JSON.stringify({ points: hj.points, questions: hj.questions, figures: hj.figures, roster: hj.roster, store: hj.store }));
     const page = await req(port, 'GET', '/');
     T('1b 首页 HTTP 200，含登录表单与页面标题', page.status === 200 && page.text.indexOf('学考自主过关') >= 0 && page.text.indexOf('学号') >= 0 && page.text.indexOf('inName') >= 0);
     const css = await req(port, 'GET', '/design-system.css');
@@ -105,13 +105,14 @@ async function waitUp(port, child) {
     const map = mp.json && mp.json.map;
     const pts = (map.chapters || []).reduce((a, c) => a.concat(c.points), []);
     const qs = pts.reduce((a, p) => a.concat(p.questions || []), []);
-    T('3a 地图 5 章 40 考点 140 题', map.chapters.length === 5 && pts.length === 40 && qs.length === 140, `chapters=${map.chapters.length} points=${pts.length} questions=${qs.length}`);
+    T('3a0 已删除气压带风带/季风/天气系统/整体性与差异性考点', !pts.some(function(p){return ['r3k6','r3k7','r3k8','r5k6','r5k7'].indexOf(p.k)>=0}));
+    T('3a 地图 5 章 35 考点 120 题', map.chapters.length === 5 && pts.length === 35 && qs.length === 120, `chapters=${map.chapters.length} points=${pts.length} questions=${qs.length}`);
     T('3b 下发的地图不含答案字段 ans / why', qs.every((q) => q.ans === undefined && q.why === undefined && q.stem && Array.isArray(q.opts)));
-    T('3c 带图题仍保留 img 字段（27 道）', qs.filter((q) => q.img).length === 27, 'withImg=' + qs.filter((q) => q.img).length);
+    T('3c 带图题仍保留 img 字段（24 道）', qs.filter((q) => q.img).length === 24, 'withImg=' + qs.filter((q) => q.img).length);
 
     console.log('\n▶ 4. 闯关判分 + 达标规则 + 间隔复习');
     const st0 = await req(port, 'GET', `/api/xuekao/state?sid=${sid}&tk=${tk}`);
-    T('4a 初始状态：40 个考点全部未过', st0.json && st0.json.ok === true && Object.keys(st0.json.points).length === 40 && Object.values(st0.json.points).every((x) => x.status === 'new'));
+    T('4a 初始状态：35 个考点全部未过', st0.json && st0.json.ok === true && Object.keys(st0.json.points).length === 35 && Object.values(st0.json.points).every((x) => x.status === 'new'));
 
     const known = pts.find((p) => p.level === 'known' && (p.questions || []).length);
     const core = pts.find((p) => p.level === 'core' && (p.questions || []).length);
@@ -138,8 +139,8 @@ async function waitUp(port, child) {
 
     console.log('\n▶ 5. 图表专项 · 看原理 · 抓重点（简练版）');
     const figs = await req(port, 'GET', '/api/figures?confidence=high');
-    T('5a /api/figures 返回 95 张图表且均带原理与重点', figs.json && figs.json.ok === true && figs.json.total === 95
-      && figs.json.items.length === 95 && figs.json.items.every((f) => f.title && f.principle && f.keys && f.keys.length >= 2));
+    T('5a /api/figures 返回 94 张图表且均带原理与重点', figs.json && figs.json.ok === true && figs.json.total === 94
+      && figs.json.items.length === 94 && figs.json.items.every((f) => f.title && f.principle && f.keys && f.keys.length >= 2));
     const metaBad = /湘教版|必修一|W—E|W-E|教材|自绘|航拍|照片|图\s*[12]/;
     T('5a2 下发的原理与重点不含出处/图名/方向等元信息', figs.json && figs.json.items.every((f) =>
       !metaBad.test(f.title) && !metaBad.test(f.principle) && f.keys.every((k) => !metaBad.test(k))));
@@ -161,7 +162,7 @@ async function waitUp(port, child) {
     const noAuth = await req(port, 'GET', '/api/teacher/summary');
     T('6a 无口令访问教师概览 → 403', noAuth.status === 403);
     const sum = await req(port, 'GET', '/api/teacher/summary?token=' + TEACHER);
-    T('6b 教师概览：2 人名单、1 名活跃学生、40 个考点统计', sum.json && sum.json.ok === true && sum.json.roster === 2 && sum.json.activeLearners === 1 && sum.json.points.length === 40, JSON.stringify({ roster: sum.json && sum.json.roster, active: sum.json && sum.json.activeLearners }));
+    T('6b 教师概览：2 人名单、1 名活跃学生、35 个考点统计', sum.json && sum.json.ok === true && sum.json.roster === 2 && sum.json.activeLearners === 1 && sum.json.points.length === 35, JSON.stringify({ roster: sum.json && sum.json.roster, active: sum.json && sum.json.activeLearners }));
     const csv = await req(port, 'GET', '/api/export?token=' + TEACHER + '&mask=1');
     T('6c 导出 CSV（脱敏）含表头且不含完整学号', csv.status === 200 && csv.text.indexOf('学号,姓名,班级') >= 0 && csv.text.indexOf('90***01') >= 0 && csv.text.indexOf('90001') < 0);
     const bks = await req(port, 'GET', '/api/backups?token=' + TEACHER);
