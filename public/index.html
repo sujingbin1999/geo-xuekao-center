@@ -237,6 +237,7 @@ header.top a.back{background:rgba(255,255,255,.14);border:1px solid rgba(255,255
     <div class="spacer"></div>
     <span id="who" style="font-size:12px;opacity:.9"></span>
     <a class="back" href="#" id="btnReal" style="background:rgba(233,190,105,.28);border-color:rgba(233,190,105,.6)">真题测试</a>
+    <a class="back" href="/exam.html" style="background:rgba(233,190,105,.28);border-color:rgba(233,190,105,.6)">整卷真题</a>
     <a class="back" href="#" id="btnPro" style="background:rgba(233,190,105,.28);border-color:rgba(233,190,105,.6)">专业版</a>
     <a class="back" href="#" id="logout" style="display:none">退出登录</a>
   </header>
@@ -298,7 +299,8 @@ function renderHome(){
   h+='<div class="real-hero"><div class="stage-head"><span class="stage-tag" style="background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.35);color:#fff">真题测试 · 近年浙江学考真题</span>'+
     '<span class="sub">2022—2025 年原卷 · 配图逐题核对 · 综合题全部填空化</span></div>'+
     '<p class="sub" style="margin:8px 0 0">选择题与填空化综合题均在线自动判分，提交后即时显示总分、各题型得分、逐题解析、薄弱考点与「要掌握的内容」。</p>'+
-    '<div class="btnrow"><button class="btn acc" id="openReal">进入真题测试 →</button></div></div>';
+    '<div class="btnrow"><button class="btn acc" id="openReal">进入真题测试 →</button>'+
+    '<button class="btn ghost" id="openWhole" style="background:#fff;color:#3F5668;border:1px solid rgba(190,185,177,.95)">2023—2026 整卷真题 · 逐题解析 →</button></div></div>';
 
   h+='<div class="card"><div class="stage-head"><span class="stage-tag">图表专项 · 看原理 · 抓重点</span>'+
     '<span class="muted">一张图讲清一个地理原理与形成过程，只抓 2~3 个重点</span></div>'+
@@ -329,6 +331,7 @@ function renderHome(){
   $('#startWeak').onclick=function(){startTask('weak')};
   $('#openFig').onclick=function(){renderFigureHome()};
   $('#openReal').onclick=function(){renderRealHome()};
+  $('#openWhole').onclick=function(){location.href='/exam.html'};
   Array.prototype.forEach.call(document.querySelectorAll('.kp'),function(el){
     el.onclick=function(){openPoint(el.dataset.k)};
   });

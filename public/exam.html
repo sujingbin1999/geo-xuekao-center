@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>地球秘境 · 学考真题与单元测试</title>
+<link rel="stylesheet" href="/design-system.css">
+<link rel="stylesheet" href="/theme-v2.css">
+<style>
+:root{--e-bg:#F5F3EF;--e-surface:#FFFEFC;--e-line:rgba(217,213,206,.95);--e-ink:#2F3338;--e-ink2:#555B62;--e-ink3:#82888F;--e-brand:#5F7D95;--e-ok:#5E8B72;--e-err:#A26E68}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:var(--e-ink);font-size:15px;line-height:1.65;
+  background:radial-gradient(1100px 560px at 8% -12%,#DCE6EB 0%,rgba(220,230,235,0) 60%),linear-gradient(180deg,#F5F3EF,#ECE9E3);background-attachment:fixed}
+.wrap{max-width:960px;margin:0 auto;padding:18px 16px 70px}
+header.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:13px 18px;border-radius:14px;color:#F7F5F1;
+  background:linear-gradient(135deg,#46596C,#5E7789);margin-bottom:16px}
+header.top h1{font-size:18px;margin:0}header.top .spacer{flex:1}
+header.top a{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);border-radius:8px;padding:6px 12px;font-size:13px;color:#fff}
+.card{background:var(--e-surface);border:1px solid var(--e-line);border-radius:14px;box-shadow:0 1px 2px rgba(58,66,74,.05),0 5px 16px -8px rgba(58,66,74,.14);padding:18px 20px;margin-bottom:15px}
+.card h2{margin:0 0 4px;font-size:18px}.sub{color:var(--e-ink3);font-size:13px}
+.btn{appearance:none;border:none;cursor:pointer;border-radius:10px;padding:10px 18px;font-size:14px;font-weight:600;color:#fff;background:linear-gradient(180deg,#6E8CA4,#4C677D)}
+.btn.ghost{background:#fff;color:#3F5668;border:1px solid rgba(190,185,177,.95)}
+.btn.sm{padding:7px 13px;font-size:13px;border-radius:8px}.btn[disabled]{opacity:.5;cursor:not-allowed}
+.paperlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin-top:14px}
+.paperitem{border:1px solid var(--e-line);border-radius:12px;padding:14px;background:#FBF9F6;cursor:pointer;transition:.15s}
+.paperitem:hover{border-color:var(--e-brand);transform:translateY(-1px)}
+.paperitem b{display:block;font-size:15px}.paperitem .meta{color:var(--e-ink3);font-size:12px;margin-top:4px}
+.q{border-top:1px solid var(--e-line);padding:16px 0}
+.q:first-of-type{border-top:none}
+.qhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.qno{font-weight:700;color:#3F5668}.tag{font-size:11px;border-radius:6px;padding:2px 7px;background:#E9EFF3;color:#3F5668}
+.tag.multi{background:#F3ECE2;color:#8C6D4D}
+.stem{white-space:pre-wrap;margin:0 0 10px}
+.opts{display:grid;gap:7px}
+.opt{display:flex;align-items:center;gap:9px;border:1px solid var(--e-line);border-radius:9px;padding:8px 11px;cursor:pointer;background:#fff;transition:.12s}
+.opt:hover{border-color:var(--e-brand)}
+.opt.sel{border-color:#5F7D95;background:#EAF0F4}
+.opt.ok{border-color:#5E8B72;background:#E9F2EC}
+.opt.no{border-color:#A26E68;background:#F7EAE8}
+.opt .k{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-size:12px;font-weight:700;background:#EDEAE5;color:#555B62;flex:0 0 auto}
+.opt.sel .k,.opt.ok .k{background:#5F7D95;color:#fff}.opt.no .k{background:#A26E68;color:#fff}
+.qimg{max-width:100%;height:auto;border-radius:8px;display:block;margin:8px 0;border:1px solid var(--e-line);background:#fff}
+textarea{width:100%;border:1px solid var(--e-line2);border-radius:9px;padding:9px 11px;font-family:inherit;font-size:14px;min-height:84px;resize:vertical;background:#fff}
+.fb{margin-top:10px;border-radius:10px;padding:10px 12px;font-size:13.5px;background:#F2F5F3;border:1px solid rgba(94,139,114,.3)}
+.fb b{color:#3F5668}.fb .ex{margin-top:6px;color:#3A4046;white-space:pre-wrap}
+.fb .ans{color:#3F6B54;font-weight:600}.fb .miss{color:#A26E68}
+.result{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}
+.result .k{background:#F4F2ED;border:1px solid var(--e-line);border-radius:10px;padding:10px;text-align:center}
+.result .k b{display:block;font-size:22px;color:#3F5668}.result .k span{font-size:12px;color:var(--e-ink3)}
+.empty{color:var(--e-ink3);padding:24px;text-align:center}
+@media(max-width:640px){.result{grid-template-columns:repeat(2,1fr)}.wrap{padding:12px 10px 50px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><h1>地球秘境 · 学考真题与单元测试</h1><span class="spacer"></span><a href="/">← 返回考点地图</a><a href="/exam.html">试卷列表</a></header>
+<div id="view"><div class="card"><div class="empty">加载中…</div></div></div>
+</div>
+<script>
+var ID=null,START=0,TESTS={};
+function $(s,r){return (r||document).querySelector(s)}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function api(path,opts){return fetch(path,Object.assign({headers:{'Content-Type':'application/json'},credentials:'same-origin'},opts||{})).then(function(r){return r.json().then(function(j){if(!r.ok||j.ok===false)throw new Error(j.err||j.error||('请求失败 '+r.status));return j})})}
+function post(path,body){return api(path,{method:'POST',body:JSON.stringify(body)})}
+function toast(m){var t=document.createElement('div');t.textContent=m;t.style.cssText='position:fixed;left:50%;top:20px;transform:translateX(-50%);background:#3F5668;color:#fff;padding:8px 16px;border-radius:9px;z-index:99;font-size:13px';document.body.appendChild(t);setTimeout(function(){t.remove()},2200)}
+function qparam(k){var m=location.search.match(new RegExp('[?&]'+k+'=([^&]*)'));return m?decodeURIComponent(m[1]):''}
+
+function renderList(){
+  var sid=ID.sid,tk=ID.tk;
+  api('/api/exam/list?sid='+encodeURIComponent(sid)+'&tk='+encodeURIComponent(tk)+'&name='+encodeURIComponent(ID.name||''))
+  .then(function(r){
+    var items=r.list||[];
+    var h='<div class="card"><h2>选择试卷</h2><p class="sub">浙江学考真题均附逐题解析；单元测试按章节检测。单选、双选与综合题均可作答。</p><div class="paperlist">';
+    items.forEach(function(e){
+      h+='<div class="paperitem" data-p="'+esc(e.id)+'"><b>'+esc(e.title)+'</b>'+
+        '<div class="meta">'+esc(e.chapter||'')+' · '+e.choiceCount+' 选择'+(e.multiCount?'（含 '+e.multiCount+' 双选）':'')+
+        ' · 满分 '+e.full+' · '+e.minutes+' 分钟</div>'+
+        '<div class="meta">'+(e.score!=null?'已考最高分 '+e.score+' / '+e.full+'：'+(e.passed?'已过':'未过'):'尚未作答')+'</div></div>';
+    });
+    h+='</div></div>';
+    $('#view').innerHTML=h;
+    $$('.paperitem').forEach(function(el){el.onclick=function(){location.href='/exam.html?paper='+encodeURIComponent(el.dataset.p)}});
+  }).catch(function(e){$('#view').innerHTML='<div class="card"><div class="empty">加载失败：'+esc(e.message)+'</div></div>'});
+}
+
+function figHTML(figs){
+  if(!figs||!figs.length)return '';
+  return figs.map(function(f){return '<img class="qimg" src="'+esc(f)+'" alt="题目配图" loading="eager">'}).join('');
+}
+
+function renderPaper(pid){
+  api('/api/exam/paper?paper='+encodeURIComponent(pid)).then(function(r){
+    var p=r.paper;
+    var h='<div class="card"><h2>'+esc(p.title)+'</h2><p class="sub">'+esc(p.scope||p.chapter||'')+' · 满分 '+p.full+' · '+p.minutes+' 分钟</p>'+
+      '<div class="btnrow"><button class="btn" id="submitBtn">交卷并查看解析</button><button class="btn ghost sm" id="resetBtn">清空作答</button><span class="sub" id="clock"></span></div></div>';
+    h+='<div class="card"><h3>一、选择题（单选／双选）</h3><p class="sub">单选选 1 项；双选需选 2 项，只选对 1 项得 2 分，错选不得分。</p>';
+    p.choice.forEach(function(q,i){
+      var isMulti=q.type==='multi';
+      var tag=isMulti?'<span class="tag multi">双选 · '+q.point+'分</span>':'<span class="tag">单选 · '+q.point+'分</span>';
+      h+='<div class="q" data-q="'+i+'"><div class="qhead"><span class="qno">'+(i+1)+'.</span>'+tag+'</div>'+
+        '<div class="stem">'+esc(q.q)+'</div>'+figHTML(q.fig)+'<div class="opts">';
+      (q.o||[]).forEach(function(o,k){
+        h+='<div class="opt" data-k="'+k+'"><span class="k">'+'ABCD'[k]+'</span><span>'+esc(o)+'</span></div>';
+      });
+      h+='</div><div class="fb hide" id="fb_'+i+'"></div></div>';
+    });
+    h+='</div>';
+    var parts=(p.big&&p.big.parts)||[];
+    if(parts.length){
+      h+='<div class="card"><h3>二、综合题</h3><p class="sub">按得分点作答，交卷后显示参考答案与得分点命中情况；作图／连线题请对照参考答案自评。</p>';
+      h+='<div class="stem" style="white-space:pre-wrap;background:#F7F5F1;border-radius:9px;padding:10px 12px">'+esc((p.big.material||p.big.q||''))+'</div>'+figHTML(p.big.fig);
+      parts.forEach(function(pt,i){
+        h+='<div class="q" data-big="'+i+'"><div class="stem">'+esc(pt.p)+'</div>'+figHTML(pt.fig)+
+          '<textarea id="big_'+i+'" placeholder="在此作答…"></textarea><div class="fb hide" id="bfb_'+i+'"></div></div>';
+      });
+      h+='</div>';
+    }
+    h+='<div class="btnrow" style="margin-bottom:40px"><button class="btn" id="submitBtn2">交卷并查看解析</button></div>';
+    $('#view').innerHTML=h;
+    START=Date.now();
+    setInterval(function(){var s=Math.floor((Date.now()-START)/1000);var c=$('#clock');if(c)c.textContent='已用 '+Math.floor(s/60)+' 分 '+(s%60)+' 秒'},1000);
+    $$('.q[data-q]').forEach(function(el){
+      var i=Number(el.dataset.q),isMulti=p.choice[i].type==='multi';
+      $$('.opt',el).forEach(function(op){
+        op.onclick=function(){
+          var k=Number(op.dataset.k);
+          if(isMulti){
+            var cur=TESTS[i]||[];
+            cur=cur.indexOf(k)>=0?cur.filter(function(x){return x!==k}):cur.concat([k]);
+            TESTS[i]=cur;
+          }else TESTS[i]=k;
+          paintOpts(el,i,isMulti);
+        };
+      });
+    });
+    function doSubmit(){
+      var answers=p.choice.map(function(_,i){return TESTS[i]==null?(p.choice[i].type==='multi'?[]:null):TESTS[i]});
+      var big=parts.map(function(_,i){return ($('#big_'+i)||{}).value||''});
+      var btn=$('#submitBtn');if(btn)btn.disabled=true;
+      var btn2=$('#submitBtn2');if(btn2)btn2.disabled=true;
+      post('/api/exam/submit',{sid:ID.sid,tk:ID.tk,student:ID.name||'',paper:pid,choice:answers,big:big,sec:Date.now()-START})
+      .then(function(r){showResult(p,r)})
+      .catch(function(e){toast('交卷失败：'+e.message);if(btn)btn.disabled=false;if(btn2)btn2.disabled=false});
+    }
+    $('#submitBtn').onclick=doSubmit;$('#submitBtn2').onclick=doSubmit;
+    $('#resetBtn').onclick=function(){TESTS={};parts.forEach(function(_,i){$('#big_'+i).value=''});$$('.q[data-q]').forEach(function(el,i){paintOpts(el,i,p.choice[i].type==='multi')})};
+  }).catch(function(e){$('#view').innerHTML='<div class="card"><div class="empty">加载失败：'+esc(e.message)+'</div></div>'});
+}
+
+function paintOpts(el,i,isMulti){
+  var sel=TESTS[i];if(sel==null)sel=isMulti?[]:null;
+  $$('.opt',el).forEach(function(op){op.classList.toggle('sel',isMulti?sel.indexOf(Number(op.dataset.k))>=0:sel===Number(op.dataset.k))});
+}
+
+function showResult(p,r){
+  var res=r.result,ans=r.answer||{},grade=r.grade||{};
+  var h='<div class="card"><h2>交卷结果 · '+esc(p.title)+'</h2>'+
+    '<div class="result"><div class="k"><b>'+res.score+'</b><span>总分 / '+res.full+'</span></div>'+
+    '<div class="k"><b>'+res.choiceScore+'</b><span>选择 / '+res.choiceFull+'</span></div>'+
+    '<div class="k"><b>'+res.bigScore+'</b><span>综合 / '+res.bigFull+'</span></div>'+
+    '<div class="k"><b>'+(res.rank||'—')+'</b><span>班内名次（'+(res.clsTotal||0)+'人）</span></div></div>'+
+    '<p class="sub">'+'选择题 '+(res.choiceScore===res.choiceFull?'全对':'有错漏')+' · 及格线 '+p.pass+' 分 · '+ (res.passed?'已通过':'未通过')+'</p></div>';
+  h+='<div class="card"><h3>选择题逐题解析</h3>';
+  ans.choice.forEach(function(q,i){
+    var a=q.a,astr=Array.isArray(a)?a.map(function(x){return 'ABCD'[x]}).join(''):'ABCD'[a];
+    var picked=TESTS[i],state='未得分',ok=false;
+    if(q.type==='multi'&&Array.isArray(a)){
+      var sel=(Array.isArray(picked)?picked:[]).map(Number).sort();
+      var ansA=a.map(Number).sort();
+      var bad=sel.some(function(x){return ansA.indexOf(x)<0});
+      if(!bad&&sel.length===ansA.length){ok=true;state='答对'}
+      else if(!bad&&sel.length===1){state='得 '+(q.point-1)+' 分'}
+    }else if(Number(picked)===Number(a)){ok=true;state='答对'}
+    h+='<div class="q"><div class="qhead"><span class="qno">'+(i+1)+'.</span><span class="tag '+(q.type==='multi'?'multi':'')+'">'+(q.type==='multi'?'双选':'单选')+' · '+q.point+'分</span>'+
+      '<span class="tag" style="background:'+(ok?'#E9F2EC':(state==='未得分'?'#F7EAE8':'#FBF3E2'))+';color:'+(ok?'#3F6B54':(state==='未得分'?'#A26E68':'#8A6B2F'))+'">'+state+'</span></div>'+
+      '<div class="stem">'+esc(q.q)+'</div>'+figHTML(q.fig)+
+      '<div class="fb"><b>正确答案：'+astr+'</b>（'+esc((q.o||[]).map(function(o,k){return 'ABCD'[k]+'.'+o}).join('  '))+'）'+
+      '<div class="ex">'+esc(q.ex||'')+'</div></div></div>';
+  });
+  h+='</div>';
+  var parts=(ans.big&&ans.big.parts)||[];
+  if(parts.length){
+    h+='<div class="card"><h3>综合题参考答案与得分点</h3>'+figHTML(ans.big&&ans.big.fig);
+    var det=(grade.bigDetail||[]);
+    parts.forEach(function(pt,i){
+      var d=det[i]||{};
+      h+='<div class="q"><div class="stem">'+esc(pt.p)+'</div>'+figHTML(pt.fig)+
+        '<div class="fb"><b>本题得分 '+(d.score||0)+'/'+pt.score+'</b>'+
+        (d.hits&&d.hits.length?'<div>命中：'+esc(d.hits.join('、'))+'</div>':'')+
+        (d.miss&&d.miss.length?'<div class="miss">未命中：'+esc(d.miss.join('、'))+'</div>':'')+
+        '<div class="ex">'+esc(pt.ref||'')+'</div></div></div>';
+    });
+    h+='</div>';
+  }
+  h+='<div class="btnrow"><button class="btn ghost" id="backList">返回试卷列表</button><button class="btn" id="retryBtn">重做本卷</button></div>';
+  $('#view').innerHTML=h;
+  $('#backList').onclick=renderList;
+  $('#retryBtn').onclick=function(){location.reload()};
+  window.scrollTo(0,0);
+}
+
+function boot(){
+  try{ID=JSON.parse(localStorage.getItem('XK_IDENTITY')||localStorage.getItem('ZZ_IDENTITY')||'null')}catch(e){ID=null}
+  if(!ID||!ID.sid||!ID.tk){location.href='/';return}
+  var pid=qparam('paper');
+  if(pid)renderPaper(pid);else renderList();
+}
+boot();
+</script>
+</body>
+</html>

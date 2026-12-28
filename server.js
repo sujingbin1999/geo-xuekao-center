@@ -378,6 +378,188 @@ function figureGuidePublic(src) {
   return { src: f.src, title: t.title, chapter: t.chapter, principle: t.principle, keys: t.keys };
 }
 
+/* ═══════════════ 整卷真题与单元测试（2023—2026 浙江学考，逐题解析 · 双选判分） ═══════════════ */
+const EXAM_DIR = path.join(ROOT, 'content', 'exam');
+const EXAM_SCORE_FILE = path.join(DATA_DIR, 'exam_scores.json');
+const EXAM_LIST = [
+  { id: 'uzk23', title: '2023年7月浙江学考地理真题', chapter: '浙江学考真题', desc: '20单选＋5双选＋2综合 · 逐题解析 · 满分100' },
+  { id: 'uzk24', title: '2024年7月浙江学考地理真题', chapter: '浙江学考真题', desc: '17单选＋7双选＋2综合 · 逐题解析 · 满分100' },
+  { id: 'uzk25', title: '2025年7月浙江学考地理真题', chapter: '浙江学考真题', desc: '18单选＋6双选＋2综合 · 逐题解析 · 满分100' },
+  { id: 'uzk26', title: '2026年7月浙江学考地理真题', chapter: '浙江学考真题', desc: '18单选＋6双选＋2综合 · 逐题解析 · 满分100' },
+];
+const EXAM_PASS = 60;
+const EXAM_TEXT_MAX = 4000;
+const EXAM_CACHE = {};
+function examPaper(id) {
+  const pid = String(id || '');
+  if (!/^u[a-z0-9]{1,8}$/.test(pid)) return null;
+  if (EXAM_CACHE[pid] != null) return EXAM_CACHE[pid];
+  const f = path.join(EXAM_DIR, pid + '.json');
+  let j = null;
+  try { if (fs.existsSync(f)) j = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { j = null; }
+  EXAM_CACHE[pid] = j;
+  return j;
+}
+const EXAM_SYN_GROUPS = [
+  ['比热容', '比热', '热容量'], ['太阳高度角', '太阳高度'], ['大气逆辐射', '逆辐射'],
+  ['二氧化碳', 'CO2', 'CO₂'], ['太阳辐射', '太阳能'], ['昼夜温差', '气温日较差', '日较差'],
+  ['大气削弱作用', '削弱作用'], ['保温作用', '保温效应'],
+];
+function examSynVariants(w) {
+  const w0 = String(w || '');
+  if (!w0) return [];
+  const set = new Set([w0]);
+  EXAM_SYN_GROUPS.forEach((g) => g.forEach((m) => {
+    if (w0.indexOf(m) < 0) return;
+    g.forEach((x) => { if (x !== m) set.add(w0.split(m).join(x)); });
+  }));
+  return Array.from(set);
+}
+const EXAM_NEG_RE = /不是|并非|并不|没有|没能|不会|不能|难以|无法|无关|相反|错误|不对|否认/;
+const EXAM_CLAUSE_SEP = /[，。；！？,.;!?\n\r]/;
+function examKeywordHit(t, w) {
+  const w0 = String(w || '');
+  if (!w0) return false;
+  const tl = String(t || '').toLowerCase();
+  const selfNeg = /^[无沒没不非]/.test(w0);
+  const variants = examSynVariants(w0);
+  for (let vi = 0; vi < variants.length; vi++) {
+    const vl = String(variants[vi]).toLowerCase();
+    if (!vl) continue;
+    let from = 0;
+    while (from <= tl.length) {
+      const idx = tl.indexOf(vl, from);
+      if (idx < 0) break;
+      if (!selfNeg) {
+        const pre = tl.slice(Math.max(0, idx - 6), idx);
+        let cut = 0;
+        for (let i = pre.length - 1; i >= 0; i--) { if (EXAM_CLAUSE_SEP.test(pre[i])) { cut = i + 1; break; } }
+        if (EXAM_NEG_RE.test(pre.slice(cut))) { from = idx + 1; continue; }
+      }
+      return true;
+    }
+  }
+  return false;
+}
+function examPointHit(pt, text) {
+  const t = String(text || '');
+  if (!t || !pt) return false;
+  const hitAny = (list) => (list || []).some((w) => examKeywordHit(t, w));
+  const okAny = hitAny(pt.any);
+  const mustOk = !pt.must || !pt.must.length || hitAny(pt.must);
+  let allOk = true;
+  if (Array.isArray(pt.all) && pt.all.length) {
+    allOk = pt.all.every((g) => {
+      if (Array.isArray(g)) return g.some((w) => examKeywordHit(t, w));
+      if (typeof g === 'string') return examKeywordHit(t, g);
+      if (g && typeof g === 'object') {
+        const a = !g.any || !g.any.length || hitAny(g.any);
+        const m = !g.must || !g.must.length || hitAny(g.must);
+        return a && m;
+      }
+      return false;
+    });
+  }
+  return okAny && mustOk && allOk;
+}
+function examGradeBig(paper, answers) {
+  const parts = (paper.big && paper.big.parts) || [];
+  const detail = [];
+  let got = 0, full = 0;
+  parts.forEach((part, i) => {
+    const txt = String((answers && answers[i]) || '').slice(0, EXAM_TEXT_MAX);
+    const hits = [], miss = [], points = [];
+    let pGot = 0;
+    (part.points || []).forEach((pt) => {
+      const ptLabel = pt.label || (pt.any || []).slice(0, 2).join('／');
+      const hit = examPointHit(pt, txt);
+      points.push({ w: pt.w, label: ptLabel, hit, by: 'rule' });
+      if (hit) { pGot += pt.w; hits.push(ptLabel); } else miss.push(ptLabel);
+    });
+    got += pGot; full += part.score;
+    detail.push({ p: part.p, score: pGot, full: part.score, hits, miss, empty: !txt.trim(), points, gradedBy: 'rule' });
+  });
+  return { score: got, full, detail };
+}
+function examGrade(paper, payload) {
+  const cp = Math.max(1, Number(paper.choicePoint) || 4);
+  const answers = (payload && payload.choice) || [];
+  let cGot = 0, cFull = 0;
+  const wrong = [];
+  paper.choice.forEach((q, i) => {
+    const pt = Math.max(1, Number(q.point) || cp);
+    cFull += pt;
+    const picked = answers[i];
+    if (q.type === 'multi' && Array.isArray(q.a)) {
+      /* 学考双选：全对得满分，只选对 1 项且无错选得（满分-1）分，错选或多选不得分 */
+      const ans = q.a.map(Number).sort((a, b) => a - b);
+      const pick = (Array.isArray(picked) ? picked : picked == null || picked === '' ? [] : [picked])
+        .map(Number).filter((x) => Number.isInteger(x)).sort((a, b) => a - b);
+      const hit = pick.filter((x) => ans.includes(x));
+      const bad = pick.some((x) => !ans.includes(x));
+      if (!bad && hit.length === ans.length) cGot += pt;
+      else if (!bad && hit.length === 1 && pt >= 3) cGot += pt - 1;
+      else wrong.push(i);
+    } else {
+      const ans = Number(q.a);
+      if (Number.isInteger(Number(picked)) && Number(picked) === ans) cGot += pt;
+      else wrong.push(i);
+    }
+  });
+  const big = examGradeBig(paper, payload && payload.big);
+  return { choiceScore: cGot, choiceFull: cFull, bigScore: big.score, bigFull: big.full,
+    score: cGot + big.score, full: cFull + big.full, wrongIdx: wrong, bigDetail: big.detail, choicePoint: cp };
+}
+function examPaperPublic(paper, withAnswer) {
+  const wa = !!withAnswer;
+  return {
+    id: paper.id, title: paper.title, chapter: paper.chapter, scope: paper.scope,
+    minutes: paper.minutes, source: paper.source, choicePoint: paper.choicePoint,
+    full: paper.choice.reduce((s, q) => s + (Number(q.point) || paper.choicePoint || 4), 0) +
+      ((paper.big && paper.big.parts) || []).reduce((s, x) => s + (x.score || 0), 0),
+    pass: EXAM_PASS,
+    choice: paper.choice.map((q, i) => Object.assign(
+      { no: i + 1, q: q.q, o: q.o, type: q.type || 'single', point: Number(q.point) || paper.choicePoint || 4, fig: q.fig },
+      wa ? { a: q.a, ex: q.ex } : {})),
+    big: {
+      q: paper.big.q, material: paper.big.material, fig: paper.big.fig,
+      parts: paper.big.parts.map((p, i) => {
+        const base = { no: i, p: p.p, score: p.score, fig: p.fig };
+        if (wa) base.ref = p.ref;
+        return base;
+      }),
+    },
+  };
+}
+function loadExamScores() {
+  try { return JSON.parse(fs.readFileSync(EXAM_SCORE_FILE, 'utf8')) || {}; } catch (e) { return {}; }
+}
+function saveExamScores(obj) {
+  try {
+    const tmp = EXAM_SCORE_FILE + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(obj), 'utf8');
+    fs.renameSync(tmp, EXAM_SCORE_FILE);
+  } catch (e) { console.warn('[exam] 成绩落盘失败：' + e.message); }
+}
+function examRankOf(sid, paperId, cls) {
+  const all = loadExamScores();
+  const rows = Object.values(all).filter((r) => r && r.paper === paperId && (!cls || r.cls === cls));
+  const mine = rows.filter((r) => norm(r.sid) === norm(sid)).sort((a, b) => (b.score || 0) - (a.score || 0))[0];
+  if (!mine) return null;
+  const better = rows.filter((r) => (r.score || 0) > (mine.score || 0)).length;
+  return { rank: better + 1, clsTotal: rows.length, rankAll: Object.values(all).filter((r) => r && r.paper === paperId).length };
+}
+function examIdentity(d) {
+  const sid = norm(d && d.sid);
+  const tk = String((d && d.tk) || '');
+  if (!sid || !verifyToken(sid, tk)) return null;
+  const chk = checkRoster(sid, (d && (d.student || d.name)) || '');
+  if (chk.ok) return { sid: chk.sid, name: chk.name, cls: chk.cls || '' };
+  if (sid.indexOf('p_') === 0 || sid.indexOf('g_') === 0)
+    return { sid, name: String((d && (d.student || d.name)) || '专业版学员').slice(0, 30), cls: '专业版' };
+  return null;
+}
+
 /* ═══════════════ HTTP 工具 ═══════════════ */
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.htm': 'text/html; charset=utf-8', '.json': 'application/json; charset=utf-8',
@@ -919,6 +1101,80 @@ const server = http.createServer(async (req, res) => {
     const x = STORE.loadAll('review');
     if (x) MEM.review = x;
     return sendJson(res, 200, { ok: true, restored: d.name });
+  }
+
+  /* ── 整卷真题与单元测试（2023—2026 浙江学考 · 逐题解析） ── */
+  if (p === '/api/exam/list') {
+    const who = examIdentity({ sid: url.searchParams.get('sid'), tk: url.searchParams.get('tk'),
+      name: url.searchParams.get('name') || url.searchParams.get('student') });
+    const all = loadExamScores();
+    return sendJson(res, 200, {
+      ok: true, pass: EXAM_PASS,
+      list: EXAM_LIST.map((e) => {
+        const paper = examPaper(e.id);
+        const mine = who ? Object.values(all)
+          .filter((r) => r && norm(r.sid) === who.sid && r.paper === e.id)
+          .sort((a, b) => (b.score || 0) - (a.score || 0))[0] : null;
+        const rank = mine ? examRankOf(who.sid, e.id, mine.cls || who.cls) : null;
+        const full = paper
+          ? paper.choice.reduce((s, q) => s + (Number(q.point) || paper.choicePoint || 4), 0) +
+            ((paper.big && paper.big.parts) || []).reduce((s, x) => s + (x.score || 0), 0)
+          : 0;
+        return Object.assign({}, e, {
+          url: '/exam.html?paper=' + encodeURIComponent(e.id), full,
+          choiceCount: paper ? paper.choice.length : 0,
+          multiCount: paper ? paper.choice.filter((q) => q.type === 'multi').length : 0,
+          minutes: paper ? paper.minutes : 45,
+          score: mine ? mine.score : null, passed: mine ? (mine.score >= EXAM_PASS) : null,
+          rank: rank ? rank.rank : null, clsTotal: rank ? rank.clsTotal : null,
+        });
+      }),
+    });
+  }
+  if (req.method === 'GET' && p === '/api/exam/paper') {
+    const paper = examPaper(url.searchParams.get('paper'));
+    if (!paper) return sendJson(res, 200, { ok: false, err: '没有这套试卷' });
+    return sendJson(res, 200, { ok: true, paper: examPaperPublic(paper, false) });
+  }
+  if (req.method === 'POST' && p === '/api/exam/submit') {
+    const d = await readBody(req);
+    if (d && typeof d === 'object') {
+      if (!Array.isArray(d.big)) d.big = [];
+      if (!Array.isArray(d.choice)) d.choice = [];
+    }
+    const who = examIdentity(d);
+    if (!who) return sendJson(res, 200, { ok: false, err: '登录已失效或名单不匹配，请重新登录' });
+    const paper = examPaper(d.paper);
+    if (!paper) return sendJson(res, 200, { ok: false, err: '没有这套试卷' });
+    const g = examGrade(paper, d);
+    const key = who.sid + '|' + paper.id;
+    const all = loadExamScores();
+    const prev = all[key];
+    const better = !prev || g.score >= (prev.score || 0);
+    all[key] = {
+      sid: who.sid, name: who.name, cls: who.cls, paper: paper.id,
+      score: better ? g.score : prev.score,
+      bestScore: Math.max(prev ? (prev.bestScore || prev.score || 0) : 0, g.score),
+      thisScore: g.score, choiceScore: g.choiceScore, bigScore: g.bigScore,
+      full: g.full, passed: Math.max(prev ? (prev.bestScore || prev.score || 0) : 0, g.score) >= EXAM_PASS,
+      tries: (prev ? prev.tries || 0 : 0) + 1, ts: Date.now(),
+    };
+    saveExamScores(all);
+    const rank = examRankOf(who.sid, paper.id, who.cls);
+    const full = examPaperPublic(paper, true);
+    return sendJson(res, 200, {
+      ok: true,
+      paper: { id: paper.id, title: paper.title, choicePoint: g.choicePoint, full: g.full, pass: EXAM_PASS },
+      result: {
+        score: all[key].score, thisScore: g.score, bestScore: all[key].bestScore,
+        choiceScore: g.choiceScore, choiceFull: g.choiceFull,
+        bigScore: g.bigScore, bigFull: g.bigFull, full: g.full, passed: all[key].passed,
+        improved: better, tries: all[key].tries, rank: rank ? rank.rank : 0,
+        rankAll: rank ? rank.rankAll : 0, clsTotal: rank ? rank.clsTotal : 0, cls: who.cls,
+      },
+      answer: { choice: full.choice, big: full.big },
+      grade: { wrongIdx: g.wrongIdx, bigDetail: g.bigDetail },
+    });
   }
 
   /* ── 静态资源 ── */
